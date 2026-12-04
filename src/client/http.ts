@@ -38,6 +38,23 @@ export function pathParam(value: string | number): string {
   return encodeURIComponent(s);
 }
 
+/**
+ * Builds a query string. Array values become a literal comma-separated list (`ids=1,2,3`),
+ * as the spec prescribes (style: form, explode: false); every element is percent-encoded,
+ * so a comma inside a value stays distinguishable (%2C).
+ */
+export function encodeQuery(query: Record<string, QueryValue>): string {
+  const parts: string[] = [];
+  for (const [k, v] of Object.entries(query)) {
+    if (v === undefined) continue;
+    const value = Array.isArray(v)
+      ? v.map((x) => encodeURIComponent(String(x))).join(',')
+      : encodeURIComponent(String(v));
+    parts.push(`${encodeURIComponent(k)}=${value}`);
+  }
+  return parts.join('&');
+}
+
 function buildUrl(baseUrl: string, path: string, query?: Record<string, QueryValue>): URL {
   if (
     path === '' ||
@@ -63,10 +80,7 @@ function buildUrl(baseUrl: string, path: string, query?: Record<string, QueryVal
   }
   const url = new URL(path, baseUrl);
   if (!url.href.startsWith(baseUrl)) throw new Error('Invalid request path');
-  for (const [k, v] of Object.entries(query ?? {})) {
-    if (v === undefined) continue;
-    url.searchParams.set(k, Array.isArray(v) ? v.join(',') : String(v));
-  }
+  url.search = encodeQuery(query ?? {});
   return url;
 }
 

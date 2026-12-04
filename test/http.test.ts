@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ConscriboError } from '../src/client/errors.js';
 import { pathParam } from '../src/client/http.js';
+import { encodeQuery } from '../src/client/http.js';
 import { JSON_HEADERS, PREFIX, SESSION_ID, createMock, errorBody, makeHttp } from './helpers.js';
 
 describe('http client', () => {
@@ -25,7 +26,7 @@ describe('http client', () => {
       sessionId: SESSION_ID,
     });
     expect(res.body).toEqual({ ok: true });
-    expect(seen?.path).toContain('ids=1%2C2%2C3');
+    expect(seen?.path).toContain('ids=1,2,3'); // spec: style form, explode false
     expect(seen?.path).not.toContain('skip');
     expect(seen?.path).toContain('flag=true');
     const h = Object.fromEntries(
@@ -139,5 +140,13 @@ describe('http client', () => {
       .request({ method: 'GET', path: 'slow/' })
       .catch((e: unknown) => e)) as ConscriboError;
     expect(err.code).toBe('HTTP/TIMEOUT');
+  });
+});
+
+describe('encodeQuery', () => {
+  it('keeps list commas literal but encodes commas inside values', () => {
+    expect(encodeQuery({ ids: [1, 2, 3], refs: ['a,b', 'c d'], x: undefined, ok: true })).toBe(
+      'ids=1,2,3&refs=a%2Cb,c%20d&ok=true',
+    );
   });
 });
