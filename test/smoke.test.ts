@@ -32,15 +32,59 @@ const env = () => ({
 });
 
 describe('smoke', () => {
-  it('logs in, calls GET sessions/ and prints only status and counts', async () => {
-    const srv = scriptedServer((r) =>
-      r.path === 'sessions/' && r.method === 'POST'
-        ? loginOk()
-        : {
-            status: 200,
-            body: { userDisplayName: 'Jan Testpersoon', secsToLogout: 1800, status: 200 },
+  it('logs in, runs every read tool and prints only status and counts', async () => {
+    const srv = scriptedServer((req) => {
+      const r = { ...req, path: req.path.split('?')[0] ?? req.path };
+      if (r.path === 'sessions/' && r.method === 'POST') return loginOk();
+      const ok = (body: Record<string, unknown>) => ({
+        status: 200,
+        body: { ...body, status: 200 },
+      });
+      if (r.path === 'sessions/') {
+        return ok({ userDisplayName: 'Jan Testpersoon', secsToLogout: 1800 });
+      }
+      if (r.path === 'financial/accounts/') {
+        return ok({ accounts: [{ accountNr: '1000', accountName: 'Jan Testpersoon kas' }] });
+      }
+      if (r.path === 'financial/vatcodes/') return ok({ vatCodes: [{ code: 'H' }, { code: 'L' }] });
+      if (r.path === 'financial/transactions/filters/') {
+        return ok({
+          nrTransactions: 1,
+          transactions: [{ transactionId: 7, description: 'Betaling Jan Testpersoon' }],
+        });
+      }
+      if (r.path === 'financial/transactions/') {
+        return ok({ transactions: [{ transactionId: 7, description: 'Jan Testpersoon' }] });
+      }
+      if (r.path === 'financial/invoices/filters/') {
+        return ok({
+          nrInvoices: 1,
+          invoices: [{ invoiceId: 3, paymentUrl: 'https://pay.example.invalid/x' }],
+        });
+      }
+      if (r.path === 'events/') {
+        return ok({
+          activities: [{ shortcode: 'a1', baseConfiguration: { name: 'Jan Testpersoon' } }],
+        });
+      }
+      if (r.path === 'multirequest/') {
+        return ok({
+          responses: {
+            accounts: {
+              'Request.sequence': 'accounts',
+              'Request.HTTPStatusCode': 200,
+              accounts: [],
+            },
+            events: {
+              'Request.sequence': 'events',
+              'Request.HTTPStatusCode': 200,
+              activities: [{ baseConfiguration: { name: 'Jan Testpersoon' } }],
+            },
           },
-    );
+        });
+      }
+      return apiError('API/UNEXPECTED_ERROR');
+    });
     const lines: string[] = [];
     vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
       lines.push(args.map(String).join(' '));
@@ -50,16 +94,50 @@ describe('smoke', () => {
     const code = await runSmoke(app);
 
     expect(code).toBe(0);
-    expect(srv.requests.map((r) => `${r.method} ${r.path}`)).toEqual([
+    expect(srv.requests.map((r) => `${r.method} ${r.path.split('?')[0] ?? ''}`)).toEqual([
       'POST sessions/',
       'GET sessions/',
+      'GET financial/accounts/',
+      'GET financial/vatcodes/',
+      'POST financial/transactions/filters/',
+      'GET financial/transactions/',
+      'POST financial/invoices/filters/',
+      'GET events/',
+      'POST multirequest/',
     ]);
     expect(srv.requests[0]?.body).toEqual({ userName: 'api', passPhrase: PASSWORD });
     const out = lines.join('\n');
     expect(out).toContain('secsToLogout=1800');
+    expect(out).toContain('rekeningen: 1');
+    expect(out).toContain('btw-codes: 2');
+    expect(out).toContain('transacties');
+    expect(out).toContain('1 van 1');
+    expect(out).toContain('get_transactions: 1');
+    expect(out).toContain('facturen (open): 1');
+    expect(out).toContain('events: 1');
+    expect(out).toContain('multirequest: 2 antwoorden (HTTP 200, 200)');
+    expect(out).toContain('Smoke-test geslaagd (8 checks).');
     expect(out).not.toContain('Jan Testpersoon');
+    expect(out).not.toContain('example.invalid');
     expect(out).not.toContain(PASSWORD);
     expect(out).not.toContain(SESSION_ID);
+  });
+
+  it('fails a check with the error text when a tool returns isError', async () => {
+    const srv = scriptedServer((r) =>
+      r.path === 'sessions/' && r.method === 'POST'
+        ? loginOk()
+        : r.path === 'sessions/'
+          ? { status: 200, body: { secsToLogout: 10, status: 200 } }
+          : apiError('AUTH/FORBIDDEN'),
+    );
+    const lines: string[] = [];
+    vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
+      lines.push(args.map(String).join(' '));
+    });
+    const app = createApp({ env: env(), fetchImpl: srv.fetchImpl, logger: silentLogger });
+    expect(await runSmoke(app)).toBe(1);
+    expect(lines.join('\n')).toContain('AUTH/FORBIDDEN');
   });
 
   it('stops after an AUTH error and returns exit code 1', async () => {
