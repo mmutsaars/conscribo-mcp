@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Scan staged changes for secrets with gitleaks (runs in Docker).
+# Activate once with: git config core.hooksPath .githooks
+set -euo pipefail
+
+root="$(git rev-parse --show-toplevel)"
+
+if ! docker run --rm -v "${root}:/repo" -w /repo zricethezav/gitleaks:v8.30.1 \
+  git --pre-commit --staged --redact --no-banner -v /repo; then
+  echo "pre-commit: gitleaks found possible secrets (or failed to run). Commit aborted." >&2
+  exit 1
+fi
