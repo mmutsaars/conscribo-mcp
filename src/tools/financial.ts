@@ -7,6 +7,8 @@ import {
   fetchAllPages,
   isoDate,
   messagesOf,
+  toCount,
+  toList,
 } from './common.js';
 import { defineTool, type ToolContext, type ToolDefinition } from './types.js';
 
@@ -55,11 +57,10 @@ async function runFilter(
       path: spec.path,
       body: { filters, limit, offset },
     });
+  // Live API: list is an object keyed by id and the total a string (see toList/toCount).
   const pageOf = (res: Record<string, unknown>) => {
-    const items = res[spec.listKey];
-    const total = res[spec.totalKey];
-    const list = Array.isArray(items) ? (items as unknown[]) : [];
-    return { total: typeof total === 'number' ? total : list.length, items: list };
+    const list = toList(res[spec.listKey]);
+    return { total: toCount(res[spec.totalKey]) ?? list.length, items: list };
   };
 
   if (paging.fetchAll) {
@@ -145,12 +146,15 @@ export const FINANCIAL_READ_TOOLS: readonly ToolDefinition[] = [
         .describe("Transactie-ID's (1 tot 100 stuks)."),
     }),
     // Transaction.yaml:19-29: query `ids`, array of integer, form + explode:false -> ids=1,2,3.
-    run: (args, ctx) =>
-      ctx.client.call({
+    // Normalized to an array like the filter tools (the live API may return an object keyed by id).
+    run: async (args, ctx) => {
+      const res = await ctx.client.call<Record<string, unknown>>({
         method: 'GET',
         path: 'financial/transactions/',
         query: { ids: args.ids },
-      }),
+      });
+      return { ...res, transactions: toList(res.transactions) };
+    },
   }),
   defineTool({
     name: 'conscribo_filter_transactions',

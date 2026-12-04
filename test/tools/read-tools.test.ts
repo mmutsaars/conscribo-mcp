@@ -152,6 +152,14 @@ describe('get_transactions', () => {
     expect(json(res).transactions).toHaveLength(1);
   });
 
+  it('turns a transactions object keyed by id into an array', async () => {
+    const { run } = setup(() =>
+      ok({ transactions: { '7': { transactionId: 7 }, '9': { transactionId: 9 } } }),
+    );
+    const out = json(await run('conscribo_get_transactions', { ids: [7, 9] }));
+    expect(out.transactions).toEqual([{ transactionId: 7 }, { transactionId: 9 }]);
+  });
+
   it('validates ids', () => {
     const schema = tool(ALL, 'conscribo_get_transactions').inputSchema;
     expect(schema.safeParse({ ids: [] }).success).toBe(false);
@@ -203,6 +211,38 @@ describe('filter_transactions', () => {
     expect(out.transactions).toHaveLength(3);
     expect(out).not.toHaveProperty('status');
     expect(out).not.toHaveProperty('messages');
+  });
+
+  it('accepts the live API format: string total and an object keyed by id', async () => {
+    const { run } = setup(() =>
+      ok({
+        nrTransactions: '2',
+        transactions: {
+          '9601': { transactionId: 9601, transactionRows: { a: {}, b: {} } },
+          '9602': { transactionId: 9602, transactionRows: { a: {}, b: {} } },
+        },
+      }),
+    );
+    const out = json(await run('conscribo_filter_transactions', { fetchAll: true }));
+    expect(out).toMatchObject({ nrTransactions: 2, returned: 2, truncated: false });
+    expect(out.transactions).toHaveLength(2);
+    const page = json(await run('conscribo_filter_transactions', {}));
+    expect(page).toMatchObject({ nrTransactions: 2, returned: 2 });
+  });
+
+  it('fetchAll pages through object-keyed results with a string total', async () => {
+    const { api, run } = setup((r) => {
+      const b = r.body as { limit: number; offset: number };
+      const count = Math.max(0, Math.min(b.limit, 150 - b.offset));
+      const entries = Array.from({ length: count }, (_, i) => {
+        const id = 1000 + b.offset + i;
+        return [String(id), fakeTx(id)];
+      });
+      return ok({ nrTransactions: '150', transactions: Object.fromEntries(entries) });
+    });
+    const out = json(await run('conscribo_filter_transactions', { fetchAll: true }));
+    expect(api()).toHaveLength(2);
+    expect(out).toMatchObject({ nrTransactions: 150, returned: 150, truncated: false });
   });
 
   it('defaults: limit 100, offset 0, empty filters, settled omitted', async () => {

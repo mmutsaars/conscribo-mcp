@@ -2,6 +2,7 @@ import type { App } from './app.js';
 import { ConscriboError, SessionHaltedError, friendlyMessage } from './client/errors.js';
 import { describeShape } from './diagnostics/shape.js';
 import { todayIso } from './server.js';
+import { toList } from './tools/common.js';
 import { ALL_TOOLS } from './tools/index.js';
 import { executeTool } from './tools/registry.js';
 import type { ToolContext, ToolDefinition } from './tools/types.js';
@@ -52,10 +53,7 @@ async function callTool(
   return JSON.parse(text) as Record<string, unknown>;
 }
 
-const countOf = (data: Record<string, unknown>, key: string): number => {
-  const v = data[key];
-  return Array.isArray(v) ? v.length : 0;
-};
+const countOf = (data: Record<string, unknown>, key: string): number => toList(data[key]).length;
 
 /** The previous full calendar month relative to `today` (yyyy-mm-dd). */
 export function previousMonth(today: string): { dateStart: string; dateEnd: string } {

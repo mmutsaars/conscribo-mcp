@@ -72,12 +72,12 @@ describe('smoke', () => {
           responses: {
             accounts: {
               'Request.sequence': 'accounts',
-              'Request.HTTPStatusCode': 200,
+              'Response.HTTPStatusCode': 200,
               accounts: [],
             },
             events: {
               'Request.sequence': 'events',
-              'Request.HTTPStatusCode': 200,
+              'Response.HTTPStatusCode': 200,
               activities: [{ baseConfiguration: { name: 'Jan Testpersoon' } }],
             },
           },
@@ -118,7 +118,7 @@ describe('smoke', () => {
       'vorm: {nrTransactions: number, transactions: array(1)[{transactionId: number, description: string}], status: number=200}',
     );
     expect(out).toContain(
-      'vorm events: {Request.sequence: string, Request.HTTPStatusCode: number=200',
+      'vorm events: {Request.sequence: string, Response.HTTPStatusCode: number=200',
     );
     expect(out).toContain('get_transactions: 1');
     expect(out).toContain('facturen (open): 1');

@@ -224,7 +224,9 @@ export const MULTIREQUEST_TOOLS = [
       };
       // Defence in depth: schema validation alone is not enough.
       assertAllowed(args.requests, flags);
-      // SPEC-ONDUIDELIJK: the spec doesn't document how the session is passed for sub-requests; we rely on the outer X-Conscribo-SessionId header.
+      // The outer X-Conscribo-SessionId header covers the sub-requests (confirmed by the live smoke
+      // test 2026-12-04). Sub-responses carry `Response.HTTPStatusCode`, not the spec's
+      // `Request.HTTPStatusCode`; we pass them through unchanged.
       return ctx.client.call({
         method: 'POST',
         path: 'multirequest/',

@@ -72,3 +72,24 @@ export function dateRangeOk(v: { dateStart?: string | undefined; dateEnd?: strin
 }
 
 export const DATE_RANGE_MESSAGE = 'dateStart mag niet na dateEnd liggen';
+
+/**
+ * A Conscribo list as an array. The spec says arrays, but the live API (smoke test 2026-12-04)
+ * returns filter results as an object keyed by id, e.g. `transactions: { "9602": {...} }`.
+ * Both forms are accepted; anything else is an empty list.
+ */
+export function toList(value: unknown): unknown[] {
+  if (Array.isArray(value)) return value as unknown[];
+  if (typeof value === 'object' && value !== null) return Object.values(value);
+  return [];
+}
+
+/**
+ * A Conscribo count as a number. The spec says integer, but the live API returns
+ * `nrTransactions` as a string (smoke test 2026-12-04). Returns undefined when not a count.
+ */
+export function toCount(value: unknown): number | undefined {
+  if (typeof value === 'number' && Number.isInteger(value) && value >= 0) return value;
+  if (typeof value === 'string' && /^\d{1,15}$/.test(value.trim())) return Number(value.trim());
+  return undefined;
+}
