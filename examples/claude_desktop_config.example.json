@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "conscribo": {
+      "command": "/usr/local/bin/docker",
+      "args": [
+        "run",
+        "-i",
+        "--rm",
+        "--read-only",
+        "--cap-drop=ALL",
+        "--security-opt",
+        "no-new-privileges",
+        "--env-file",
+        "/Users/<jij>/.config/conscribo-mcp/.env",
+        "-v",
+        "/Users/<jij>/.config/conscribo-mcp/password:/run/secrets/conscribo_password:ro",
+        "conscribo-mcp:local"
+      ]
+    }
+  }
+}
