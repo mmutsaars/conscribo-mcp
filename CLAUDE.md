@@ -31,16 +31,34 @@ Opdracht en ontwerp: `docs/PLAN.md` (leidend). Dit bestand legt vast wat tijdens
   - filterresultaten (`transactions`) zijn een object met het id als sleutel, geen array;
   - `nrTransactions` is een string;
   - multirequest-deelantwoorden hebben `Response.HTTPStatusCode` (spec: `Request.HTTPStatusCode`).
-  `toList`/`toCount` in `src/tools/common.ts` vangen dit op. `npm run smoke` toont de vorm
-  (alleen veldnamen en types) van de ruwe antwoorden om nieuwe afwijkingen te vinden.
+    `toList`/`toCount` in `src/tools/common.ts` vangen dit op. `npm run smoke` toont de vorm
+    (alleen veldnamen en types) van de ruwe antwoorden om nieuwe afwijkingen te vinden.
+
+## Tools
+
+`src/tools/index.ts` bevat alle tools; `src/tools/registry.ts` registreert alleen wat de flags toestaan.
+
+| Groep          | Bestand                                                      | Aantal | Flag                             |
+| -------------- | ------------------------------------------------------------ | ------ | -------------------------------- |
+| read           | `session.ts`, `financial.ts`, `events.ts`, `multirequest.ts` | 8      | altijd                           |
+| personal-read  | `relations.ts`                                               | 7      | `CONSCRIBO_ENABLE_PERSONAL_DATA` |
+| write          | `writes.ts` (`FINANCIAL_WRITE_TOOLS`)                        | 4      | `CONSCRIBO_ENABLE_WRITES`        |
+| personal-write | `writes.ts` (`RELATION_WRITE_TOOLS`)                         | 6      | beide                            |
+
+Zonder flags precies 8 tools (`test/tools/tool-list.test.ts`). Relatie- en schrijf-tools zijn alleen
+tegen mocks getest (experimenteel). Een nieuwe tool krijgt een `run` met spec-verwijzing
+(bestand:regel), path-parameters via `pathParam()` en een zod-regex die past bij de
+multirequest-allowlist, en een `destructive: true` als hij bestaande data wijzigt of verwijdert.
 
 ## Harde regels
 
 - **stdout is het MCP-kanaal.** Alleen `console.error` (eslint dwingt dit af). Nooit response-bodies,
   wachtwoorden of sessionIds loggen.
 - **Privacy:** elke tool-response gaat door `sanitize()` uit `src/privacy/sanitize.ts`. Nieuwe
-  persoonsvelden horen in `src/privacy/fields.ts`; de tests dekken elk veld automatisch, en
-  `test/privacy/spec-coverage.test.ts` legt vast welke spec-velden gefilterd worden.
+  persoonsvelden horen in `src/privacy/fields.ts` (exacte namen, patronen voor eigen relatievelden,
+  en objectvormen: bankrekening- en bestandsvelden onder elke sleutel). De tests dekken elk veld
+  automatisch, en `test/privacy/spec-coverage.test.ts` legt vast welke spec-velden gefilterd worden.
+  `conscribo_filter_relations` weigert persoonsvelden al in `requestedFields`.
 - **Besluit 2026-12-04:** ook met `CONSCRIBO_ENABLE_PERSONAL_DATA=true` blijft het filter strikt.
   Alles wat niet nodig is (namen, adressen, contactgegevens, geboortedata, bankgegevens) wordt
   verwijderd; de vlag maakt alleen de relatie-tools beschikbaar, het filter wordt niet soepeler.
