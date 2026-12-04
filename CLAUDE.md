@@ -27,6 +27,12 @@ Opdracht en ontwerp: `docs/PLAN.md` (leidend). Dit bestand legt vast wat tijdens
 - Spec bijwerken: `docker compose run --rm dev npm run fetch-spec && docker compose run --rm dev npm run gen-types`.
   Spec-bestanden nooit met de hand aanpassen.
 - Onzekerheid over de spec: niet gokken. Markeer met `// SPEC-ONDUIDELIJK: ...` en vraag het na.
+- Bekende afwijkingen van de live API t.o.v. de spec (smoke-test 2026-12-04):
+  - filterresultaten (`transactions`) zijn een object met het id als sleutel, geen array;
+  - `nrTransactions` is een string;
+  - multirequest-deelantwoorden hebben `Response.HTTPStatusCode` (spec: `Request.HTTPStatusCode`).
+  `toList`/`toCount` in `src/tools/common.ts` vangen dit op. `npm run smoke` toont de vorm
+  (alleen veldnamen en types) van de ruwe antwoorden om nieuwe afwijkingen te vinden.
 
 ## Harde regels
 
@@ -35,6 +41,9 @@ Opdracht en ontwerp: `docs/PLAN.md` (leidend). Dit bestand legt vast wat tijdens
 - **Privacy:** elke tool-response gaat door `sanitize()` uit `src/privacy/sanitize.ts`. Nieuwe
   persoonsvelden horen in `src/privacy/fields.ts`; de tests dekken elk veld automatisch, en
   `test/privacy/spec-coverage.test.ts` legt vast welke spec-velden gefilterd worden.
+- **Besluit 2026-12-04:** ook met `CONSCRIBO_ENABLE_PERSONAL_DATA=true` blijft het filter strikt.
+  Alles wat niet nodig is (namen, adressen, contactgegevens, geboortedata, bankgegevens) wordt
+  verwijderd; de vlag maakt alleen de relatie-tools beschikbaar, het filter wordt niet soepeler.
 - **Flags:** relatie-tools alleen met `CONSCRIBO_ENABLE_PERSONAL_DATA=true`, schrijf-tools alleen met
   `CONSCRIBO_ENABLE_WRITES=true` (relatie-schrijftools vereisen beide). Flags zijn alleen aan bij
   exact `true`; elke andere waarde dan `false`/leeg is een configuratiefout.
