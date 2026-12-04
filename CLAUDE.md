@@ -2,6 +2,10 @@
 
 Opdracht en ontwerp: `docs/PLAN.md` (leidend). Dit bestand legt vast wat tijdens de bouw is besloten.
 
+**Status (2026-12-04):** fase 1 is afgerond (`v0.1.0`). Er is een pauze om fase 1 in de praktijk te
+gebruiken. Begin niet aan fase 2 (NAS, Streamable HTTP) zonder expliciet akkoord van Matthijs;
+bugfixes en verbeteringen op basis van praktijkgebruik mogen wel.
+
 ## Gekozen techniek (gecontroleerd 2026-12-04)
 
 - **MCP SDK v2**: `@modelcontextprotocol/server` (2.4.x). v2 is sinds 2026-07-27 de stabiele lijn; v1

@@ -4,6 +4,10 @@ MCP-server voor de [Conscribo](https://www.conscribo.nl) REST API. Claude (Claud
 
 Privacy staat voorop: relatie-tools staan standaard uit en persoonsvelden (namen, adressen, contact- en bankgegevens) worden uit elke response verwijderd, ook als de relatie-tools aan staan.
 
+**Status:** fase 1 (Docker op de Mac via stdio) is afgerond, versie `v0.1.0`. De lees-tools zijn live
+getest; relatie- en schrijf-tools zijn experimenteel. Fase 2 (NAS) volgt na een periode van
+praktijkgebruik.
+
 ## Beveiliging en privacy
 
 - Het wachtwoord staat alleen in een bestand (`~/.config/conscribo-mcp/password`, rechten `600`) dat read-only in de container wordt gemount. Het staat niet in `.env`, niet in de repo en niet in `docker inspect`.
