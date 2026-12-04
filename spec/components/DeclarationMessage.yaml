@@ -1,0 +1,77 @@
+requests:
+  DeclarationMessagePost:
+    security:
+      - sessionHeaderAuth: [ ]
+    operationId: declaration_message
+    tags:
+      - Financial transactions
+    summary: Receipt Declaration
+    description: Call for uploading a file, to add a message to the Creditors inbox. 
+      After this, a Conscribo financial user, could create a creditor. 
+      This can be seen as a declaration from your members.
+    requestBody:
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              attachment:
+                description: The file for the declaration
+                type: object
+                properties:
+                  contents:
+                    type: string/base64
+                    description: Base64 representation of the file
+                    required: true
+                  fileName:
+                    type: string
+                    description: Name of the file with the extension
+                    required: true
+              amount:
+                description: The amount of this transaction (in cents)
+                type: number
+              remarks:
+                description: Comment for the transaction
+                type: string
+              accountNr:
+                description: The account number for this transaction. (See GET accounts request)
+                type: string
+              relationCode:
+                description: The relation number (code)
+                type: string
+              bankAccount:
+                description: Bankaccount
+                type: object
+                properties:
+                  iban:
+                    type: string
+                    description: IBAN nr
+                  bic:
+                    type: string
+                    description: Optional BIC nr.
+                  name:
+                    type: string
+                    description: Name of the accountholder of the Bank account
+                    maxLength: 32
+    responses:
+      '200':
+        $ref: '#/responses/DeclarationMessageOk'
+      '400':
+        $ref: '#/responses/DeclarationMessageFailed'
+
+responses:
+  DeclarationMessageOk:
+    description: The file has been uploaded
+  DeclarationMessageFailed:
+    description: |-
+      ### Get Declaration Message Error: Most common errors specific for this request:
+        | Code                            | Description                    |
+        | ------------------------------- | ------------------------------ |
+        | RELATIONS/NO_RELATION_ADMIN | Your administration does not support the use of relations  |
+        | AUTH/FORBIDDEN   | Insufficient rights on relations administration. Modify the rights of the connector users. |
+        | DECLARATION_MESSAGE/UNSUPPORTED | The receipts app is not supported by this version of Conscribo |
+        | DECLARATION_MESSAGE/INVALID_ARGUMENTS | see errormessage |
+    content:
+      application/json:
+        schema:
+          $ref: 'UserMessage.yaml#/components/schemas/MessageResponse'

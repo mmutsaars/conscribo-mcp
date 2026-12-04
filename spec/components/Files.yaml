@@ -1,0 +1,75 @@
+requests:
+  DownloadRequest:
+    security:
+      - sessionHeaderAuth: [ ]
+    operationId: file_download
+    tags:
+      - Files
+    summary: Download File
+    description:  |-
+        Download a file from the fileserver.
+        FPCDN : File Provider Content Delivery Network, is Conscribo's load balanced file system API. Always (allow) follow(ing) redirects (302) from this endpoint. Files can be dynamically served from primary or replica endpoints.
+      
+        **Warning: this uses the endpoint  https://fpcdn.secure.conscribo.nl/{accountName}/ instead of the default endpoint**
+    parameters:
+      - in: path
+        name: fileId
+        description: The file id to download
+        schema:
+          type: integer
+        required: true
+    responses:
+        '200':
+          $ref: '#/responses/FileOk'
+        '400':
+          $ref: '#/responses/FileError'
+        '404':
+          $ref: '#/responses/FileError'
+        '403':
+          $ref: '#/responses/FileError'
+
+responses:
+  FileOk:
+    description: File contents
+    content:
+      binary/*:
+        description: The files contents
+  FileError:
+    description: |-
+    content:
+      text/html:
+        description: error message
+
+
+components:
+  schemas:
+    VatCode:
+      type: object
+      description: A VAT code is a code used in transactions to indicate what type of VAT needs to be used.
+      properties:
+        code:
+          type: string
+          description: Nr and identifier of the VAT code
+          required: true
+        name:
+          type: string
+          description: User readable name for the vat code
+          required: true
+        percentage:
+          type: number
+          description: the percentage 0 - 100 percent
+          required: true
+        isReverseChargeGroup:
+          type: boolean
+          required: true
+        sectionToPay:
+          type: string
+          description: Section in the vat report to report income transaction rows with this code
+          required: true
+        sectionToReceive:
+          type: string
+          description: Section in the vat report to report outgoing transaction rows with this code
+          required: true
+        sectionToPayReverseCharge:
+          type: string
+          description: Section in the vat report to report reverse charges (BTW Verlegd) on transactions

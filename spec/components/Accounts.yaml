@@ -1,0 +1,86 @@
+requests:
+  GetAccountsRequest:
+    security:
+      - sessionHeaderAuth: [ ]
+    operationId: accounts_get
+    tags:
+      - Financial transactions
+    summary: Get accounts
+    description: Retrieve a list of accounts in the general ledger on a given date.
+    parameters:
+      - in: query
+        name: date
+        description: date in the ledger format yyyy-mm-dd.
+        schema:
+          type: string
+        required: true
+    responses:
+        '200':
+          $ref: '#/responses/AccountListOk'
+        '400':
+          $ref: '#/responses/AccountListFailed'
+
+responses:
+  AccountListOk:
+    description: A list of accounts
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            accounts:
+              type: array
+              items:
+                $ref: '#/components/schemas/Account'
+            status:
+              $ref: 'UserMessage.yaml#/components/schemas/statusCode'
+            responseMessages:
+              $ref: 'UserMessage.yaml#/components/schemas/ResponseMessages'
+  AccountListFailed:
+    description: |-
+      ### Get Account Error: Most common errors specific for this request:
+        | Code                            | Description                    |
+        | ------------------------------- | ------------------------------ |
+        | API/NOT_AUTHENTICATED | Not authenticated  |
+        | AUTH/FORBIDDEN   | Insufficient rights on Financial administration. Modify the financial rights of the connector users. |
+        | API/REQUIRED_ELEMENT_MISSING | There is no 'date' element in request |
+        | API/INVALID_ARGUMENTS | see errormessage |
+    content:
+      application/json:
+        schema:
+          $ref: 'UserMessage.yaml#/components/schemas/MessageResponse'
+
+components:
+  schemas:
+    Account:
+      type: object
+      description: An account is a grouping of transaction rows in the ledger.
+      properties:
+        accountNr:
+          type: string
+          description: Nr and identifier of the account
+          required: true
+        accountName:
+          type: string
+          description: Name of the account
+          required: true
+        type:
+          type: string
+          enum: [balance, result]
+          required: true
+        usage:
+          description: What is this accounts use in the financial administration.
+          type: string
+          enum: [generic,transactional,financial,bank,savings,vat]
+          required: true
+        usedForCredit:
+          description: can this account be used for income transactions
+          type: boolean
+          required: true
+        usedForDebit:
+          description: can this account be used for outgoing transactions
+          type: boolean
+          required: true
+        parent:
+          description: The parent accountnr of this account
+          type: string

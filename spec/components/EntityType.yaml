@@ -1,0 +1,64 @@
+requests:
+  GetEntityTypesRequest:
+    security:
+      - sessionHeaderAuth: [ ]
+    operationId: relations_entity_type_get
+    tags:
+      - Relations
+    summary: Get Entity types
+    description: Retrieve a list of entity types present in the administration
+    responses:
+      '200':
+        $ref: '#/responses/EntityTypesResponse'
+      '400':
+        $ref: '#/responses/EntityTypesFailed'
+responses:
+  EntityTypesResponse:
+    description: A list of EntityTypes
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            entityTypes:
+              type: array
+              items:
+                $ref: '#/components/schemas/EntityType'
+            status:
+              $ref: 'UserMessage.yaml#/components/schemas/statusCode'
+            responseMessages:
+              $ref: 'UserMessage.yaml#/components/schemas/ResponseMessages'
+  EntityTypesFailed:
+    description: |-
+      ### Get Field definition Error:
+      In some cases field definitions cannot be retrieved:
+      
+        | Code                            | Description                    |
+        | ------------------------------- | ------------------------------ |
+        | API/NOT_AUTHENTICATED | Not authenticated  |
+        | RELATIONS/NO_RELATION_ADMIN | No contact administration is present in this administration |
+        | AUTH/FORBIDDEN   | Insufficient rights on Financial administration. Modify the financial rights of the connector users. |
+    content:
+      application/json:
+        schema:
+          $ref: 'UserMessage.yaml#/components/schemas/MessageResponse'
+components:
+  schemas:
+    EntityType:
+      type: object
+      properties:
+        typeName:
+          type: string
+          description: Name of the entity type. used as identifier
+        langDeterminer:
+          type: string
+          description: Prefix for the singular or plural name of the entitytype.
+          example: de
+        langSingular:
+          type: string
+          description: Singular name of the entityType
+          example: persoon
+        langPlural:
+          type: string
+          description: Plural name of the entityType
+          example: personen

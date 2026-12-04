@@ -1,0 +1,369 @@
+chapter:
+  Relations:
+    name: Relations
+    description: |-
+      
+      The contact administration of Conscribo consists of various concepts to make it work. Make sure you have a basic understanding of these concepts before implementing an API consumer.
+      
+      Concepts:
+      ## Entity types
+      Every contact in an administration is of an "entity type". An entity type defines what data (which properties (fields)) is recorded with contacts of that entity type. It is like a "class" of contacts.
+      e.g. an entity type 'organization' may have a property/field 'vat number'. An entity type person does not have a 'vat number' field, but has other fields like 'birth date'. 
+      
+      In each contact administration all fields except `code` and `naam` (name) are variable and optional (and might not exist). 
+      
+      The most common entity type is 'persoon' due to the new administration wizard suggesting this, but there can be multiple entity types and none of them have to be entity type `persoon`. 
+      
+      ## Field definitions
+      An entitytype contains a set of field definitions, that tell Conscribo what type of data is recorded with the specific entity type.
+      A field definition can have an elementary or a composite value. 
+      
+      Composit values are for example a combination of fields, a calculation based upon other field, connected entities or other factors (like the day today for a field called 'age'), or conditional values based upon other fields.
+      These composite fields are readonly in the API and automatically adjusted when the relation/environment changes.
+      
+      ## Relations v.s. entities
+       - A contact (Called `relation` in the API) is of a specific entity type. You can query the fields that are defined with the entityType
+       - An `entity` is a projection of a contact, that is the same for all contacts of any entity type in the administration. It uses a mapping from a specific field definition on a shared field definition.
+         
+         E.g. An entity type 'organisation' has a visting_adress field, and entity type 'person' has a 'home_address' field. Both can be linked to a shared field definition address.
+        
+         Calls made to the Relations endpoint use the specific field definitions. Calls using the entity endpoint use the shared definitions.
+      
+      **Good to know:** Relation nrs (the field code) is a fixed field which values are unique over all contacts, and is always mapped to the shared field 'code'.
+      Since a relation nr is unique over all entity types, relation nrs (field code) can be used to identify both relations as entities. The documentation uses relation nr in both cases.  
+
+      
+      ## Generic shared field names
+      
+      Every fielddefinition has a shared fieldname for mapping usages between entity types. These are variable and can have any name.
+      But there are some shared field names that are generic, and present in almost all configurations (they are used for Conscribo functionality):
+      
+      | Shared field name | description |
+      | ----------------- | ----------- |
+      | `code` | Relation nr (always present) |
+      | `selector` | Userfriendly string to identify a relation. e.g. "123: Jack Johnson" |
+      | `display_name` | Complete name for usage on invoices or in emails |
+      | `naam` | Last name / generic name (always present) |
+      | `housenumber_pri` | Primary address house number |
+      | `housenumber_ext_pri` | Primary address house number extension |
+      | `postal_code_pri` | Primary address postal code |
+      | `street_pri` | Primary address street |
+      | `city_pri` | Primary address city |
+      | `housenumber_sec` | Secondary address house number |
+      | `housenumber_ext_sec` | Secondary address house number extension |
+      | `postal_code_sec` | Secondary address postal code |
+      | `street_sec` | Secondary address street |
+      | `city_sec` | Secondary address city |
+      | `housenumber_ter` | Tertiary address house number |
+      | `housenumber_ext_ter` | Tertiary address house number extension |
+      | `postal_code_ter` | Tertiary address postal code |
+      | `street_ter` | Tertiary address street |
+      | `city_ter` | Tertiary address city |
+      | `country` | Country of relation (uncommon) |
+      | `email` | Primary e-mail address. |
+      | `account` | Primary bank account |
+      | `postal_address` | A complete formatted representation of the primary address. (this field is auto generated most of the time) |
+
+      ## Entity groups
+         An entity group is a set of entities. Members of entity groups can be of any entity type. 
+         There are two types of groups:
+      
+         - `universal`: these have active relations as members. These groups can be used everywhere in Conscribo. relations can be member of any|all universal groups.
+         - `archive`: are used to "delete" or "make inactive" relations that are member of the group. A relation can only be member of 1 archive group. membership of all universal groups are revoked when archiving.
+     
+
+requests:
+  PostRelationRequest:
+    security:
+      - sessionHeaderAuth: [ ]
+    operationId: relation_post
+    tags:
+      - Relations
+    summary: Add a new relation
+    description: Add a new relation to the contact administration
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              entityType:
+                description: The entity type of the relation
+                type: string
+                required: true
+              fields:
+                description: |- 
+                  A list of values for the relation. Keys in the object correspond to field names.
+
+                  Required fields: 'code', 'naam'
+
+                type: object
+
+                additionalProperties:
+                  anyOf:
+                    - $ref: '#/components/schemas/FieldOfTypeString'
+                    - $ref: '#/components/schemas/FieldOfTypeText'
+                    - $ref: '#/components/schemas/FieldOfTypeNumber'
+                    - $ref: '#/components/schemas/FieldOfTypeAmount'
+                    - $ref: '#/components/schemas/FieldOfTypeDate'
+                    - $ref: '#/components/schemas/FieldOfTypeEnum'
+                    - $ref: '#/components/schemas/FieldOfTypeMulticheckbox'
+                    - $ref: '#/components/schemas/FieldOfTypeFile'
+                    - $ref: '#/components/schemas/FieldOfTypeMailAddress'
+                    - $ref: '#/components/schemas/FieldOfTypeBankAccount'
+            example:
+    responses:
+      '200':
+        $ref: '#/responses/relationOk'
+      '400':
+        $ref: '#/responses/relationFailed'
+  PatchRelationRequest:
+    security:
+      - sessionHeaderAuth: [ ]
+    operationId: relation_patch
+    tags:
+      - Relations
+    summary: Update a relation
+    description: Change some fields of the contact.
+    parameters:
+      - in: path
+        name: relationNr
+        description: which relationNr should be updated
+        schema:
+          type: string
+        required: true
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              keyFieldName:
+                description: |- 
+                  An alternative fieldname used as key to find the relation. This field needs to be an elementary field (text/number/mailadress) and contain ONLY unique values.
+                  If not, an RELATIONS/INVALID_KEY error is returned.
+                  defaults to 'code'
+                type: string
+              fields:
+                description: |-
+                  A list of values for the relation. Keys in the object correspond to field names.
+                  **A value for the keyFieldName (or code if no keyFieldName provided) needs to be present in the fields object**
+                type: object
+                additionalProperties:
+                  anyOf:
+                    - $ref: '#/components/schemas/FieldOfTypeString'
+                    - $ref: '#/components/schemas/FieldOfTypeText'
+                    - $ref: '#/components/schemas/FieldOfTypeNumber'
+                    - $ref: '#/components/schemas/FieldOfTypeAmount'
+                    - $ref: '#/components/schemas/FieldOfTypeDate'
+                    - $ref: '#/components/schemas/FieldOfTypeEnum'
+                    - $ref: '#/components/schemas/FieldOfTypeMulticheckbox'
+                    - $ref: '#/components/schemas/FieldOfTypeFile'
+                    - $ref: '#/components/schemas/FieldOfTypeMailAddress'
+                    - $ref: '#/components/schemas/FieldOfTypeBankAccount'
+            example:
+    responses:
+      '200':
+        $ref: '#/responses/relationOk'
+      '400':
+        $ref: '#/responses/relationFailed'
+  DeleteRelationRequest:
+    security:
+      - sessionHeaderAuth: [ ]
+    operationId: relation_delete
+    tags:
+      - Relations
+    summary: Delete a relation
+    description: |-
+      Delete a relation from the contact administration. 
+      
+      Warning: in many cases it is advisable to NOT delete a relation, but to archive it. This is because when a 
+      relation is used in Conscribo, Conscribo will no longer allow it te be removed. (due to the consistency of the financial administration)
+    parameters:
+      - in: path
+        name: relationNr
+        description: which relationNr should be removed
+        schema:
+          type: string
+        required: true
+    responses:
+      '200':
+        $ref: '#/responses/relationDeleteOk'
+      '400':
+        $ref: '#/responses/relationDeleteFailed'
+responses:
+  relationOk:
+    description: Relation add/update succeeded
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            code:
+              description: The transaction nr of the new/updated transaction
+              type: string
+            status:
+              $ref: 'UserMessage.yaml#/components/schemas/statusCode'
+            responseMessages:
+              $ref: 'UserMessage.yaml#/components/schemas/ResponseMessages'
+
+  relationFailed:
+    description: |-
+      ### Relation add/update Error:
+      There are many reasons relations cannot be created/updated . Most common errors specific for this request:
+
+        | Code                            | Description                    |
+        | ------------------------------- | ------------------------------ |
+        | API/NOT_AUTHENTICATED | Not authenticated  |
+        | RELATIONS/NO_RELATION_ADMIN | No contact administration is present in this administration |
+        | AUTH/FORBIDDEN   | Insufficient rights on Financial administration. Modify the financial rights of the connector users. |
+        | RELATIONS/INVALID_KEY | (Only in Patch) This field cannot be used as key. |
+        | RELATIONS/NOT_FOUND | (Only in Patch) Relation to patch does not exist in the active administration. |
+        | RELATIONS/FIELD_DEFINITION_NOT_FOUND | A provided field was not found with the entity type. |
+        | RELATIONS/FIELD_READ_ONLY | You cannot edit/provide this field as it is readonly. (possibly calculated based upon other factors) or the user has insufficient rights |
+        | RELATIONS/INVALID_VALUE | The supplied value is invalid. See message for more details |
+        | RELATIONS/EXCEPTION | A subsystem outside of the contact administration generated an error. See message for details | 
+        | No code | The contact administration mechanism has many checks and balances, many of which where implemented before we added errorcodes. The message should explain the error |
+    content:
+      application/json:
+        schema:
+          $ref: 'UserMessage.yaml#/components/schemas/MessageResponse'
+  relationDeleteOk:
+    description: Relation delete succeeded
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+           status:
+             $ref: 'UserMessage.yaml#/components/schemas/statusCode'
+           responseMessages:
+             $ref: 'UserMessage.yaml#/components/schemas/ResponseMessages'
+  relationDeleteFailed:
+    description: |-
+      ### Relation delete Error:
+      There are many reasons relations cannot be removed . Most common errors specific for this request:
+
+        | Code                            | Description                    |
+        | ------------------------------- | ------------------------------ |
+        | API/NOT_AUTHENTICATED | Not authenticated  |
+        | RELATIONS/NO_RELATION_ADMIN | No contact administration is present in this administration |
+        | AUTH/FORBIDDEN   | Insufficient rights on Financial administration. Modify the financial rights of the connector users. |
+        | No code | The contact administration mechanism has many checks and balances, many of which where implemented before we added errorcodes. The message should explain the error |
+    content:
+      application/json:
+        schema:
+          $ref: 'UserMessage.yaml#/components/schemas/MessageResponse'
+
+components:
+  schemas:
+    Relation:
+      type: object
+      description: |-
+        A Relation represents a contact in the contact administration. Returned properties can differ per administration. 
+        There are several properties that are fixed and always available:
+          - 'code' : this field is used to identify an entity/relation.
+          - 'naam' : Name 
+          - 'entity_type': Entity type of the entity.
+      additionalProperties:
+        anyOf:
+          - $ref: '#/components/schemas/FieldOfTypeString'
+          - $ref: '#/components/schemas/FieldOfTypeText'
+          - $ref: '#/components/schemas/FieldOfTypeNumber'
+          - $ref: '#/components/schemas/FieldOfTypeAmount'
+          - $ref: '#/components/schemas/FieldOfTypeDate'
+          - $ref: '#/components/schemas/FieldOfTypeEnum'
+          - $ref: '#/components/schemas/FieldOfTypeMulticheckbox'
+          - $ref: '#/components/schemas/FieldOfTypeFile'
+          - $ref: '#/components/schemas/FieldOfTypeMailAddress'
+          - $ref: '#/components/schemas/FieldOfTypeBankAccount'
+    Entity:
+      type: object
+      description: |-
+          An Entity represents a projection of a contact in the contact administration. Returned properties can differ per administration. 
+          There are several properties that are fixed and always available:
+            - 'code' : this field is used to identify an entity/relation.
+            - 'naam' : Name 
+            - 'entity_type': Entity type of the entity.
+      additionalProperties:
+        anyOf:
+          - $ref: '#/components/schemas/FieldOfTypeString'
+          - $ref: '#/components/schemas/FieldOfTypeText'
+          - $ref: '#/components/schemas/FieldOfTypeNumber'
+          - $ref: '#/components/schemas/FieldOfTypeAmount'
+          - $ref: '#/components/schemas/FieldOfTypeDate'
+          - $ref: '#/components/schemas/FieldOfTypeEnum'
+          - $ref: '#/components/schemas/FieldOfTypeMulticheckbox'
+          - $ref: '#/components/schemas/FieldOfTypeFile'
+          - $ref: '#/components/schemas/FieldOfTypeMailAddress'
+          - $ref: '#/components/schemas/FieldOfTypeBankAccount'
+
+    FieldOfTypeString:
+      title: Field type Text
+      type: string
+      description: String. Used for field definition type 'text'
+    FieldOfTypeText:
+      title: Field type Text (area)
+      type: string
+      description: String. Used for field definition type 'textarea'
+    FieldOfTypeNumber:
+      title: Field type Number
+      type: number
+      description: Float. Format "####.####" . Used for field definition type 'number'
+      example: '12345.133232'
+    FieldOfTypeAmount:
+      title: Field type Amount
+      type: number
+      description: Float. Format "####.##" . Used for field definition type 'amount'
+      example: '1234.03'
+    FieldOfTypeDate:
+      title: Field type Date
+      type: string
+      pattern: '^\d{4}-\d{2}-\d{2}$'
+      example: '2024-01-01'
+    FieldOfTypeEnum:
+      title: Field type Enumeration
+      type: string
+      description: Enum, possible values can be retrieved with a getFieldDefinitions request
+    FieldOfTypeMulticheckbox:
+      title: Field type Multicheckbox
+      type: integer
+      description: |- 
+        Multiple booleans. Bitmask in integer. values in bits are corresponding to the mapping of bits to values in the fieldDefinition.
+        (15  = 1111 in binary. (4 values of 1))
+      example: 15
+    FieldOfTypeFile:
+      title: Field type File
+      type: object
+      properties:
+        fileId:
+          type: integer
+        fileName:
+          type: string
+        contents:
+          type: string
+          description: Not implemented
+      description: filename of filecontents. Currently, file retrieval via the api is not possible with this interface. Use the File request.
+    FieldOfTypeMailAddress:
+      title: Field type Email address
+      type: string
+      description: Emailadress
+    FieldOfTypeBankAccount:
+      title: Field type Bankaccount
+      type: object
+      description: Bank account information
+      properties:
+        iban:
+          type: string
+          description: IBAN nr
+          required: true
+        bic:
+          type: string
+          description: Optional BIC nr.
+          required: false
+        name:
+          type: string
+          description: Name of the accountholder of the Bank account
+          maxLength: 32

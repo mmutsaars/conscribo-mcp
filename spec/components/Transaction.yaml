@@ -1,0 +1,354 @@
+chapter:
+  FinancialTransactions:
+    name: Financial transactions
+    description: |-
+      ## Financial transactions
+      Financial transactions are recorded in the general ledger, and form the basis for a lot of financial modules in Conscribo. 
+
+      The API lets you query and insert transactions. Notice that for most components (invoicing, contribution) you should not manually insert/query transactions, but use the appropriate endpoint if possible. Conscribo will automatically generate transactions for these components.
+
+requests:
+  GetFinancialTransactionRequest:
+    security:
+      - sessionHeaderAuth: [ ]
+    operationId: transaction_get
+    tags:
+      - Financial transactions
+    summary: Filter financial transactions by id
+    description: Retrieve a list of transactions defined by supplied ids.
+    parameters:
+      - in: query
+        name: ids
+        description: A comma seperated list with transaction ids.
+        schema:
+          type: array
+          items:
+            type: integer
+        style: form
+        explode: false
+        required: true
+    responses:
+      '200':
+        $ref: '#/responses/transactionListOk'
+      '400':
+        $ref: '#/responses/transactionListFailed'
+
+  PostFinancialTransactionFiltersRequest:
+    security:
+      - sessionHeaderAuth: [ ]
+    operationId: transaction_filter_post
+    tags:
+      - Financial transactions
+    summary: Filter financial transactions.
+    description: Retrieve a list of transactions defined by supplied filters.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              filters:
+                type: object
+                properties:
+                  transactionIds:
+                    type: array
+                    description: a list of transactionIds
+                    items:
+                      type: integer
+                  transactionNrs:
+                    type: array
+                    description: a list of transaction codes
+                    items:
+                      type: string
+                  dateStart:
+                    type: string
+                    description: First transaction date in yyyy-mm-dd format.
+                    pattern: '^\d{4}-\d{2}-\d{2}$'
+                    example: '2024-01-01'
+                  dateEnd:
+                    type: string
+                    description: Last transaction date in yyyy-mm-dd format.
+                    pattern: '^\d{4}-\d{2}-\d{2}$'
+                    example: '2024-12-31'
+                  references:
+                    type: array
+                    description: Reference that occurs in at least one transaction row. Case insensitive.
+                    items:
+                      type: string
+                  relations:
+                    type: array
+                    description: Relation Nrs that occurs in at least one transaction row. can be alphanumeric and numeric.
+                    items:
+                      type: string
+                  accounts:
+                    type: array
+                    description: Financial account numbers occuring in at least one transaction row.
+                    items:
+                      type: string
+                  settled:
+                    type: integer
+                    description: |-
+                      | Value | Description |
+                      | ----- | ----------- |
+                      | 0 | Transactions that have no transaction rows on debtor/creditor accounts, or transactions that have at least one unsettled tranasction row on a debter/creditor account. |
+                      | 1 | All transactions (default) |
+                    minimum: 0
+                    maximum: 1
+              limit:
+                description: Limit the number of results to this limit.
+                type: integer
+                maximum: 100
+              offset:
+                description: Offset the results by this amount.
+                type: integer
+    responses:
+      '200':
+        $ref: '#/responses/transactionListOk'
+      '400':
+        $ref: '#/responses/transactionListFailed'
+  PostFinancialTransactionRequest:
+    security:
+      - sessionHeaderAuth: [ ]
+    operationId: transaction_post
+    tags:
+      - Financial transactions
+    summary: Add a financial transaction.
+    description: Add a financial transaction to the general ledger.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              date:
+                type: string
+                description: Transaction date in yyyy-mm-dd format.
+                pattern: '^\d{4}-\d{2}-\d{2}$'
+                example: '2024-01-01'
+              transactionNr:
+                type: string
+                description: transaction nr
+                maxlength: 30
+              transactionRows:
+                $ref: '#/components/schemas/TransactionRow'
+    responses:
+      '200':
+        $ref: '#/responses/ReplaceTransactionOk'
+      '400':
+        $ref: '#/responses/ReplaceTransactionFailed'
+  PatchFinancialTransactionRequest:
+    security:
+      - sessionHeaderAuth: [ ]
+    operationId: transaction_update
+    tags:
+      - Financial transactions
+    summary: Update a financial transaction.
+    description: |-
+      ## Update a financial transaction
+      Updating a transaction requires to fully specify the transaction, and update it where needed.
+      
+      Modifications in a transaction row, result in the removal of that row and appending of the updated row.
+      Only if the provided row is identical, it will not be replaced.
+      
+      Removal of a transaction row can be done by not providing it in an update.
+      
+      It is currently not possible to connect transaction rows to other rows via the API.
+    parameters:
+      - in: path
+        name: id
+        description: Transaction id to be updated.
+        schema:
+          type: string
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              date:
+                type: string
+                description: Transaction date in yyyy-mm-dd format.
+                pattern: '^\d{4}-\d{2}-\d{2}$'
+                example: '2024-01-01'
+              transactionNr:
+                type: string
+                description: transaction nr
+                maxlength: 30
+              transactionRows:
+                $ref: '#/components/schemas/TransactionRow'
+    responses:
+      '200':
+        $ref: '#/responses/ReplaceTransactionOk'
+      '400':
+        $ref: '#/responses/ReplaceTransactionFailed'
+responses:
+  transactionListOk:
+    description: A list of transactions
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            nrTransactions:
+              description: The number of transactions on which the filter apply. (This value ignores limit and offset.)
+              type: integer
+            transactions:
+              type: array
+              items:
+                $ref: '#/components/schemas/Transaction'
+            status:
+              $ref: 'UserMessage.yaml#/components/schemas/statusCode'
+            responseMessages:
+              $ref: 'UserMessage.yaml#/components/schemas/ResponseMessages'
+  transactionListFailed:
+    description: |-
+      ### Transaction Filter Error:
+      There are many reasons transactions can not be returned. Most common errors specific for this request:
+      
+        | Code                            | Description                    |
+        | ------------------------------- | ------------------------------ |
+        | API/NOT_AUTHENTICATED | Not authenticated  |
+        | AUTH/FORBIDDEN   | Insufficient rights on Financial administration. Modify the financial rights of the connector users. |
+        | API/REQUIRED_ELEMENT_MISSING | There is no 'filters' element in request |
+        | API/LISTTRANS/INVALID_START_DATE | Invalid start date filter |
+        | API/LISTTRANS/INVALID_END_DATE | Invalid end date filter |
+    content:
+      application/json:
+        schema:
+          $ref: 'UserMessage.yaml#/components/schemas/MessageResponse'
+  ReplaceTransactionOk:
+    description: Transaction add/update succeeded
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            transactionId:
+              description: The identifier of the new/updated transaction
+              type: integer
+            transactionNr:
+              description: The transaction nr of the new/updated transaction
+              type: string
+            status:
+              $ref: 'UserMessage.yaml#/components/schemas/statusCode'
+            responseMessages:
+              $ref: 'UserMessage.yaml#/components/schemas/ResponseMessages'
+  ReplaceTransactionFailed:
+    description: |-
+      ### Transaction Replace Error:
+      There are many reasons transactions can not be replaced. Most common errors specific for this request:
+
+        | Code                            | Description                    |
+        | ------------------------------- | ------------------------------ |
+        | API/NOT_AUTHENTICATED | Not authenticated  |
+        | AUTH/FORBIDDEN   | Insufficient rights on Financial administration. Modify the financial rights of the connector users. |
+        | API/INVALID_ARGUMENTS | The request does not adhere to the API specification |
+        | ACCOUNTING_PERIOD/READONLY | The date on which the transaction is recorded is closed, or the connector user has no write permissions on this date.
+        | TRANSACTION/NOT_FOUND | (Patch only) Transaction with given transactionId not found |
+        | VAT/NOT_ENABLED | Vat used in transaction but not enabled |
+        | VAT/VATGROUP_NOT_FOUND | Invalid vat group |
+        | VAT/VATAMOUNT_EXCEPTION | Invalid usage of vat |
+        | FIN_ACCOUNT/NOT_FOUND | Account not found  |
+        | FIN_ACCOUNT/NOT_AVAILABLE | Account not available on the transaction date (see general ledger settings)|
+        | TRANSACTION/MULTIPLE_OPEN_ROWS | You can, in this API version, only add 1 transactionRow to a debtor/creditor account. This row will receive a settle property that accept connections to other transactions (currently not supported in the API) |
+        | RELATION/NOT_FOUND | Relation code not found in contact administration |
+        | No code | The transaction mechanism has many checks and balances, many of which where implemented before we added errorcodes. The message should explain the error |
+    content:
+      application/json:
+        schema:
+          $ref: 'UserMessage.yaml#/components/schemas/MessageResponse'
+
+
+components:
+  schemas:
+    Transaction:
+      type: object
+      description: A transaction represents a financial action between account in the ledger. It contains at least two tranasctionrows.
+      properties:
+        transactionId:
+          type: integer
+          description: Internal unique number of the transaction. (read only)
+        date:
+          type: string
+          description: The transactiondate
+          pattern: '^\d{4}-\d{2}-\d{2}$'
+          example: '2024-06-30'
+        description:
+          type: string
+          description: A transactionwide comment or compilation of transactionrow comments.
+          maxlength: 2000
+        transactionNr:
+          type: string
+          description: Transaction code (autogenerated, but modifiable by the user)
+          maxlength: 30
+        transactionRows:
+          type: array
+          minitems: 2
+          description: a minumum of two transactionrows.
+          items:
+            $ref: '#/components/schemas/TransactionRow'
+      example:
+        transactionId: 1234
+        date: 2024-03-24
+        description: 'Paper purchace'
+        transactionNr: 2024-123
+        transactionRows:
+          -
+            accountNr: 4000
+            amount: 8.26
+            side: debet
+            reference: 2024-3232
+            description: Paper purchace
+            vatCode: H
+            vatAmount: 1.74
+          -
+            accountNr: 1200
+            amount: 10
+            side: credit
+            reference: 2024-3232
+            description: Paper purchace
+            vatCode: null
+            vatAmount: null
+
+    TransactionRow:
+      type: object
+      description: A transaction row
+      properties:
+        accountNr:
+          type: string
+          description: The account number for this transaction row. (See GET accounts request)
+        amount:
+          type: number
+          description: The amount (excluding VAT if applicable) of this row.
+        side:
+          type: string
+          enum: [credit, debet]
+        reference:
+          type: string
+          description: External reference of this row (e.g. an invoice number).
+          maxlength: 30
+        description:
+          type: string
+          maxlength: 1000
+          description: The description of this transactionrow. If each row in a transaction has the same description, the transactionrow should be treated to have no transaction row description, but only a description on transaction level is available.
+        relationNr:
+          type: string
+          description: The relationnr of the transactionRow. (See GET Relations)
+        vatCode:
+          type: string
+          maxlength: 2
+          description: The VAT code applicable on this row. (See GET vat codes)
+        vatAmount:
+          type: number
+          description: VAT amount. The amount that is added to ex amount. The abs(amount) has the same side as the 'side' property. IF the amount is negative, only the category changes in a VAT declaration. (e.g. with a credit invoice.)
+      example:
+        accountNr: 1200
+        amount: 8.26
+        side: credit
+        reference: 2024-3232
+        description: Paper purchace
+        vatCode: H
+        vatAmount: 1.74

@@ -1,0 +1,356 @@
+requests:
+
+  PostRelationsFiltersRequest:
+    security:
+      - sessionHeaderAuth: [ ]
+    operationId: relations_filter_post
+    tags:
+      - Relations
+    summary: Filter relations
+    description: Retrieve a list of relations/contacts defined by supplied filters.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              requestedFields:
+                type: array
+                description: an array with the fieldnames that need to be retrieved.
+                required: true
+                items:
+                  type: string
+              filters:
+                type: array
+                items:
+                  type: object
+                  additionalProperties:
+                    anyOf:
+                      - $ref: '#/components/schemas/FilterOfTypeStringEmailAccount'
+                      - $ref: '#/components/schemas/FilterOfTypeNumber'
+                      - $ref: '#/components/schemas/FilterOfTypeDate'
+                      - $ref: '#/components/schemas/FilterOfTypeCheckbox'
+                      - $ref: '#/components/schemas/FilterOfTypeMultiCheckbox'
+              entityType:
+                description: Specify the entity type of the relations/contacts. Defaults to 'persoon'
+                type: string
+              limit:
+                description: Limit the number of results to this limit. If no limit is supplied. the response is limited to 1000 entries.
+                type: integer
+                maximum: 1000
+              offset:
+                description: Offset the results by this amount.
+                type: integer
+            example:
+              requestedFields:
+                - 'code'
+                - 'selector'
+              filters:
+                - fieldName: code
+                  operator: =
+                  value:
+                    - 1
+                    - 2
+              limit: 10
+
+    responses:
+      '200':
+        $ref: '#/responses/relationListOk'
+      '400':
+        $ref: '#/responses/relationListFailed'
+
+  PostEntitiesFiltersRequest:
+    security:
+      - sessionHeaderAuth: [ ]
+    operationId: relations_entities_filter_post
+    tags:
+      - Relations
+    summary: Filter entities
+    description: Retrieve a list of entities defined by supplied filters.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              filters:
+                type: array
+                items:
+                  type: object
+                  additionalProperties:
+                    anyOf:
+                      - $ref: '#/components/schemas/FilterOfTypeStringEmailAccount'
+                      - $ref: '#/components/schemas/FilterOfTypeNumber'
+                      - $ref: '#/components/schemas/FilterOfTypeDate'
+                      - $ref: '#/components/schemas/FilterOfTypeCheckbox'
+                      - $ref: '#/components/schemas/FilterOfTypeMultiCheckbox'
+              limit:
+                description: Limit the number of results to this limit. If no limit is supplied. the response is limited to 1000 entries.
+                type: integer
+                maximum: 1000
+              offset:
+                description: Offset the results by this amount.
+                type: integer
+            example:
+              filters:
+                - fieldName: code
+                  operator: =
+                  value:
+                    - 1
+                    - 2
+              limit: 10
+
+    responses:
+      '200':
+        $ref: '#/responses/entityListOk'
+      '400':
+        $ref: '#/responses/entityListFailed'
+  ChangedIdsRequest:
+    security:
+      - sessionHeaderAuth: [ ]
+    operationId: relations_entities_changedids
+    tags:
+      - Relations
+    summary: Get changed entity ids
+    description: |-
+      Retrieve a list of entity ids (field "code" in the entitylist response) that have been modified since a given unix timestamp.
+      This function is usefull for implementing synchronization.
+    parameters:
+      - in: query
+        name: timestamp
+        description: |-
+          Retrieve entityIds that have modifications since this Unix timestamp.
+          
+          Timestamp is required to be within the last 10 years.
+        schema:
+          type: integer
+        required: true
+    responses:
+      '200':
+        $ref: '#/responses/ChangedIdsResponse'
+      '400':
+        $ref: '#/responses/ChangedIdFailed'
+responses:
+  relationListOk:
+    description: A list of relations
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            resultCount:
+              description: The number of relations on which the filter apply. (This value ignores limit and offset.)
+              type: integer
+            entities:
+              type: array
+              items:
+                $ref: 'Relation.yaml#/components/schemas/Relation'
+            status:
+              $ref: 'UserMessage.yaml#/components/schemas/statusCode'
+            responseMessages:
+              $ref: 'UserMessage.yaml#/components/schemas/ResponseMessages'
+  relationListFailed:
+    description: |-
+      ### Relation Filter Error:
+      There are many reasons entities may not be returned. Most common errors specific for this request:
+      
+        | Code                            | Description                    |
+        | ------------------------------- | ------------------------------ |
+        | RELATIONS/NO_RELATION_ADMIN | No contact administration is present in this administration |
+        | AUTH/FORBIDDEN   | Insufficient rights on Financial administration. Modify the financial rights of the connector users. |
+        | API/LIST_RELATIONS/INVALID_REQUEST | The requested fields are not provided
+        | RELATIONS/FIELD_DEFINITION_NOT_FOUND | A requested field definition does not exist or is not available for the connector user. |
+        | API/LIST_RELATIONS/NO_FIELDS_REQUESTED | No fields are requested |
+        | API/LIST_RELATIONS/INVALID_FILTER | The filter structure is invalid (no fieldName / operator or value) |
+        | API/LIST_ENTITIES/INVALID_FILTER_FIELD | There is no field with this name |
+    content:
+      application/json:
+        schema:
+          $ref: 'UserMessage.yaml#/components/schemas/MessageResponse'
+  ChangedIdsResponse:
+    description: A list of entity ids (field "code")
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            entityIds:
+              type: array
+              items:
+                type: string
+            status:
+              $ref: 'UserMessage.yaml#/components/schemas/statusCode'
+            responseMessages:
+              $ref: 'UserMessage.yaml#/components/schemas/ResponseMessages'
+  ChangedIdFailed:
+    description: |-
+      ### Entity changes Errors:
+      Errors that are most commonly returned from this request:
+      
+        | Code                            | Description                    |
+        | ------------------------------- | ------------------------------ |
+        | API/NOT_AUTHENTICATED | Not authenticated  |
+        | RELATIONS/NO_RELATION_ADMIN | No contact administration is present in this administration |
+        | AUTH/FORBIDDEN   | Insufficient rights on Financial administration. Modify the financial rights of the connector users. |
+        | API/CHANGED_ENTITY_IDS/INVALID_TIMESTAMP | The timestamp does not comply with the specification. |
+    content:
+      application/json:
+        schema:
+          $ref: 'UserMessage.yaml#/components/schemas/MessageResponse'
+  entityListOk:
+    description: A list of entities
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            resultCount:
+              description: The number of entities on which the filter apply. (This value ignores limit and offset.)
+              type: integer
+            entities:
+              type: array
+              items:
+                $ref: 'Relation.yaml#/components/schemas/Entity'
+            status:
+              $ref: 'UserMessage.yaml#/components/schemas/statusCode'
+            responseMessages:
+              $ref: 'UserMessage.yaml#/components/schemas/ResponseMessages'
+  entityListFailed:
+    description: |-
+      ### Entity Filter Error:
+      There are many reasons entities may not be returned. Most common errors specific for this request:
+      
+        | Code                            | Description                    |
+        | ------------------------------- | ------------------------------ |
+        | API/NOT_AUTHENTICATED | Not authenticated  |
+        | RELATIONS/NO_RELATION_ADMIN | No contact administration is present in this administration |
+        | AUTH/FORBIDDEN   | Insufficient rights on Financial administration. Modify the financial rights of the connector users. |
+        | API/LIST_ENTITIES/INVALID_FILTER | The filter structure is invalid (no fieldName / operator or value) |
+        | API/REQUIRED_ELEMENT_MISSING | There is no 'filters' element in request |
+        | API/LIST_ENTITIES/INVALID_FILTER_FIELD | There is no shared field with this name |  
+    content:
+      application/json:
+        schema:
+          $ref: 'UserMessage.yaml#/components/schemas/MessageResponse'
+
+
+components:
+  schemas:
+    FilterOfTypeStringEmailAccount:
+      title: String, Emailaddress and bankaccount filter
+      type: object
+      description: Filter a String, Text, Emailadress or account. Used for filters on fields of type 'text'
+      properties:
+        fieldName:
+          type: string
+        operator:
+          $ref : '#/components/schemas/StringOperators'
+        value:
+          $ref : 'Relation.yaml#/components/schemas/FieldOfTypeString'
+
+    FilterOfTypeNumber:
+      title: Number filter
+      type: object
+      description: Filter a Number or Amount.
+      properties:
+        fieldName:
+          type: string
+        operator:
+          type: string
+          enum: ['=']
+          description: Operators on numbers and amounts have a operator in the value. Only supported operator in numbers/amount is `=`.
+        value:
+          type: string
+          description: |-
+            The numberfilter accepts numbers as well as operators in the value. Accepted operators are:
+              * `>` : larger than
+              * `>=` : equal or larger than
+              * `<` : smaller than
+              * `<=` : equal or smaller than
+              * `&` : and
+              * `|` : or
+          example: "2 or >2 or <3&>=4 or 4|>7.3"
+    FilterOfTypeDate:
+      title: Date Filter
+      type: object
+      description: Filter a date.
+      properties:
+        fieldName:
+          type: string
+        operator:
+          $ref: '#/components/schemas/DateOperators'
+        value:
+          type: object
+          properties:
+            start:
+              $ref: 'Relation.yaml#/components/schemas/FieldOfTypeDate'
+            stop:
+              $ref: 'Relation.yaml#/components/schemas/FieldOfTypeDate'
+      example:
+        fieldName: 'date_of_birth'
+        operator: '>='
+        value:
+          start: '2000-01-01'
+          stop: null
+    FilterOfTypeCheckbox:
+      title: Checkbox Filter
+      type: object
+      description: Filter a checkbox.
+      properties:
+        fieldName:
+          type: string
+        operator:
+          type: string
+          enum: [ '=' ]
+        value:
+          type: integer
+          enum: [ 0, 1]
+      example:
+        fieldName: 'is_member'
+        operator: '='
+        value: 1
+    FilterOfTypeMultiCheckbox:
+      title: Multicheckbox filter
+      type: object
+      description: Filter a multicheckbox field.
+      properties:
+        fieldName:
+          type: string
+        operator:
+          $ref: '#/components/schemas/MultiCheckboxOperators'
+        value:
+          type: integer
+      example:
+        fieldName: 'certifications'
+        operator: 'in'
+        value: 9
+
+    DateOperators:
+      type: string
+      enum: [ '><', '>=', '<=']
+      description: |- 
+        * `><`: Between start and stop date
+        * '>=': From start date (including start date)
+        * '<=': Up to stop date (including stop date)
+
+    StringOperators:
+      type: string
+      enum: [ '=','~','!~','|=','+','-' ]
+      description: |-
+        * `=`: Equals, case sensitive
+        * `~`: Search, case insensitive. Spaces and BOL and EOL are considered wildcards.
+        * `!~`: Search not, case insensitive. Spaces and BOL and EOL are considered wildcards.
+        * `|=`: Starts with, case insensitive. Spaces and EOL are considered wildcards.
+        * `+`: Not empty. value is ignored 
+        * `-`: Empty. value is ignored
+
+    MultiCheckboxOperators:
+      type: string
+      enum: [ '=', 'in' ,'all', '<>']
+      description: |-
+        * `=`: Value equals requested value
+        * `in`: Has one or more elements in requested value
+        * `all`: Has at least all values in requested value
+        * `<>`: Has no values that occur in requested value

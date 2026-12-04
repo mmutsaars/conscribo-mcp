@@ -1,0 +1,85 @@
+requests:
+  GetVatCodesRequest:
+    security:
+      - sessionHeaderAuth: [ ]
+    operationId: vat_codes_get
+    tags:
+      - Financial transactions
+    summary: Get VAT codes
+    description: Retrieve a list of usable vat codes.
+    parameters:
+      - in: query
+        name: date
+        description: date for which the vat codes are valid
+        schema:
+          type: string
+        required: true
+    responses:
+        '200':
+          $ref: '#/responses/VatCodeListOk'
+        '400':
+          $ref: '#/responses/VatCodeListFailed'
+
+responses:
+  VatCodeListOk:
+    description: A list of VAT codes
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            vatCodes:
+              type: array
+              items:
+                $ref: '#/components/schemas/VatCode'
+            status:
+              $ref: 'UserMessage.yaml#/components/schemas/statusCode'
+            responseMessages:
+              $ref: 'UserMessage.yaml#/components/schemas/ResponseMessages'
+  VatCodeListFailed:
+    description: |-
+      ### Get VatCodes Error: Most common errors specific for this request:
+        | Code                            | Description                    |
+        | ------------------------------- | ------------------------------ |
+        | API/NOT_AUTHENTICATED | Not authenticated  |
+        | AUTH/FORBIDDEN   | Insufficient rights on Financial administration. Modify the financial rights of the connector users. |
+        | API/REQUIRED_ELEMENT_MISSING | There is no 'date' element in request |
+        | API/INVALID_ARGUMENTS | see errormessage |
+        | VAT/NO_VAT_ADMIN | The account has not VAT enabled |
+    content:
+      application/json:
+        schema:
+          $ref: 'UserMessage.yaml#/components/schemas/MessageResponse'
+
+components:
+  schemas:
+    VatCode:
+      type: object
+      description: A VAT code is a code used in transactions to indicate what type of VAT needs to be used.
+      properties:
+        code:
+          type: string
+          description: Nr and identifier of the VAT code
+          required: true
+        name:
+          type: string
+          description: User readable name for the vat code
+          required: true
+        percentage:
+          type: number
+          description: the percentage 0 - 100 percent
+          required: true
+        isReverseChargeGroup:
+          type: boolean
+          required: true
+        sectionToPay:
+          type: string
+          description: Section in the vat report to report income transaction rows with this code
+          required: true
+        sectionToReceive:
+          type: string
+          description: Section in the vat report to report outgoing transaction rows with this code
+          required: true
+        sectionToPayReverseCharge:
+          type: string
+          description: Section in the vat report to report reverse charges (BTW Verlegd) on transactions

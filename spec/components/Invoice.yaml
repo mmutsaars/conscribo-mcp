@@ -1,0 +1,353 @@
+chapter:
+  Invoices:
+    name: Invoices
+
+requests:
+  PostInvoiceFiltersRequest:
+    security:
+      - sessionHeaderAuth: [ ]
+    operationId: invoice_filter_post
+    tags:
+      - Invoices
+    summary: Filter invoices.
+    description: Retrieve a list of invoices defined by supplied filters.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              filters:
+                type: object
+                properties:
+                  dateStart:
+                    type: string
+                    description: First invoice date in yyyy-mm-dd format.
+                    pattern: '^\d{4}-\d{2}-\d{2}$'
+                    example: '2024-01-01'
+                  dateEnd:
+                    type: string
+                    description: Last invoice date in yyyy-mm-dd format.
+                    pattern: '^\d{4}-\d{2}-\d{2}$'
+                    example: '2024-12-31'
+                  invoiceNrs:
+                    type: array
+                    description: Invoice nrs.
+                    items:
+                      type: string
+                  invoiceIds:
+                    type: array
+                    description: Internal identifier.
+                    items:
+                      type: int
+                  relations:
+                    type: array
+                    description: Relation Nrs for the invoice. can be alphanumeric and numeric.
+                    items:
+                      type: string
+                  settled:
+                    type: integer
+                    description: |-
+                      | Value | Description |
+                      | ----- | ----------- |
+                      | 0 | Invoices that are not Settled (default) |
+                      | 1 | All invoices |
+                    minimum: 0
+                    maximum: 1
+              limit:
+                description: Limit the number of results to this limit. (default 100)
+                type: integer
+                maximum: 100
+              offset:
+                description: Offset the results by this amount.
+                type: integer
+    responses:
+      '200':
+        $ref: '#/responses/invoiceListOk'
+      '400':
+        $ref: '#/responses/invoiceListFailed'
+  PostInvoiceRequest:
+    security:
+      - sessionHeaderAuth: [ ]
+    operationId: invoice_post
+    tags:
+      - Invoices
+    summary: Add an invoice
+    description: Add an invoice to the system.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              invoiceDate:
+                type: string
+                description: invoice date in yyyy-mm-dd format.
+                pattern: '^\d{4}-\d{2}-\d{2}$'
+                example: '2024-01-01'
+                required: true
+              relationNr:
+                type: string
+                description: The relation nr (code) of the recipient of the invoice.
+
+              invoiceNr:
+                type: string
+                description: (optional) Invoice nr (is auto-generated and returned in the response when not supplied.)
+              invoiceExpiryDate:
+                type: string
+                description: Expiration date in yyyy-mm-dd format. (optional. Uses regular expiration settings provided in the administration)
+                pattern: '^\d{4}-\d{2}-\d{2}$'
+                example: '2024-01-01'
+              extraComments:
+                type: string
+                description: Extra text for the recipient, that is added to the invoice document.
+              internalComments:
+                type: string
+                description: Extra text use as internal comments for the administrator (not visible for the recipient)
+              createPaymentPage:
+                type: boolean
+                description: Does a public payment page need to be generated (optional, uses administrations configuration when not provided)
+              invoiceRows:
+                anyOf:
+                  - $ref: '#/components/schemas/InvoicePostProductRow'
+                  - $ref: '#/components/schemas/InvoicePostFreeRow'
+    responses:
+      '200':
+        $ref: '#/responses/PostInvoiceOk'
+      '400':
+        $ref: '#/responses/PostInvoiceFailed'
+responses:
+  invoiceListOk:
+    description: A list of invoices
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            nrInvoices:
+              description: The number of invoices on which the filter apply. (This value ignores limit and offset.)
+              type: integer
+            invoices:
+              type: array
+              items:
+                $ref: '#/components/schemas/Invoice'
+            status:
+              $ref: 'UserMessage.yaml#/components/schemas/statusCode'
+            responseMessages:
+              $ref: 'UserMessage.yaml#/components/schemas/ResponseMessages'
+  invoiceListFailed:
+    description: |-
+      ### Invoice Filter Error:
+       Most common errors specific for this request:
+        | Code                            | Description                    |
+        | ------------------------------- | ------------------------------ |
+        | API/NOT_AUTHENTICATED | Not authenticated  |
+        | AUTH/FORBIDDEN   | Insufficient rights on Financial administration. Modify the financial rights of the connector users. |
+        | API/INVALID_ARGUMENTS | The request does not adhere to the API specification. |
+    content:
+      application/json:
+        schema:
+          $ref: 'UserMessage.yaml#/components/schemas/MessageResponse'
+  PostInvoiceOk:
+    description: Transaction add/update succeeded
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            invoiceId:
+              description: The identifier of the new invoice
+              type: integer
+            invoiceNr:
+              description: The invoice nr
+              type: string
+            transactionId:
+              description: The identifier of the connected financial transaction
+              type: integer
+            transactionNr:
+              description: The transaction nr of the new/updated transaction
+              type: string
+            status:
+              $ref: 'UserMessage.yaml#/components/schemas/statusCode'
+            responseMessages:
+              $ref: 'UserMessage.yaml#/components/schemas/ResponseMessages'
+  PostInvoiceFailed:
+    description: |-
+      ### Add Invoice Error:
+      There are many reasons invoices cannot be added. Most common errors specific for this request:
+
+      | Code                            | Description                    |
+      | ------------------------------- | ------------------------------ |
+      | API/NOT_AUTHENTICATED | Not authenticated  |
+      | AUTH/FORBIDDEN   | Insufficient rights on Financial administration. Modify the financial rights of the connector users. |
+      | API/INVALID_ARGUMENTS | The request does not adhere to the API specification |
+      | API/OPTION_NOT_ALLOWED | The (payment page) cannot be enabled due to the configuration in the administration) |
+      | API/UNEXPECTED_ERROR | An unexpected error occured. See message for details |
+      | ACCOUNTING_PERIOD/READONLY | The date on which the invoice is recorded is closed, or the connector user has no write permissions on this date.
+      | INVOICE/INVALID_EXPIRY_DATE | The expiry date cannot be before the invoice date. |
+      | INVOICE/INVOICE_NR_IN_USE | The invoice nr is already in use. |
+      | INVOICE/ROW_CANNOT_OVERRIDE_VALUE | The invoice row cannot override this value |
+      | INVOICE/PRODUCT/NOT_FOUND | The invoice product with the given code was not found |
+      | VAT/NOT_ENABLED | Vat used in transaction but not enabled |
+      | VAT/VATGROUP_NOT_FOUND | Invalid vat group |
+      | RELATION/NOT_FOUND | Relation code not found in contact administration |
+      | No code | The invoice mechanism has many checks and balances, many of which where implemented before we added errorcodes. The message should explain the error |
+
+    content:
+      application/json:
+        schema:
+          $ref: 'UserMessage.yaml#/components/schemas/MessageResponse'
+
+components:
+  schemas:
+    Invoice:
+      type: object
+      properties:
+        invoiceId:
+          type: integer
+          description: An internal id of the invoice. (identifier, guaranteed unique)
+        invoiceNr:
+          type: string
+          description: The external invoice nr, given to the recipient
+        state:
+          type: object
+          properties:
+            status:
+              description: The status of the invoice
+              type: string
+              enum: [draft,created,sent,overdue,reminder_created,reminder_sent,reminder_overdue,reminder_2_created,reminder2_sent,escalation,escalation_postponed]
+            open:
+              description: A shorter code for the status. Is the invoice open/pending/finised
+              type: string
+              enum: [draft,open,finished]
+            overdue:
+              description: Is the invoice overdue
+              type: boolean
+        relationNr:
+          description: The relationNr of the recipient
+          type: string
+        transactionId:
+          description: The transactionId in the general ledger
+          type: integer
+        invoiceDate :
+          description: The invoice date
+          pattern: '^\d{4}-\d{2}-\d{2}$'
+          example: '2024-01-01'
+        invoiceExpiryDate:
+          description: The invoice expiration date
+          pattern: '^\d{4}-\d{2}-\d{2}$'
+          example: '2024-01-01'
+        amountExclVat:
+          type: number
+          description: The total invoice amount excl. VAT
+        amountVat:
+          type: number
+          description: The vat amount
+        openAmount:
+          type: number
+          description: The unpaid amount of this invoice
+        openAmountMsg:
+          type: string
+          description: A message about the progress of this invoice
+        file:
+          type: object
+          description: A reference to the invoice PDF document
+          properties:
+            id:
+              type: integer
+            status:
+              type: string
+              enum: [new, createDoc, docCreated, createPdf, error, ready]
+              description: |- 
+                What is the file status:
+                
+                | Value | Description | File available |
+                | ----- | ----------- | -------------- |
+                | new | Document is waiting to be generated | No, file will be empty or an error will occur |
+                | createDoc, docCreated, createPdf | Document is generating | No , file will be empty or an error will occur |
+                | error | There is an error | No , file will be empty or an error will occur |
+                | ready | Document is ready | Yes |
+        paymentUrl:
+          type: string
+          description: Payment provider URL for the recipient, to see the payment status, and be able to pay the invoice is a payment provider is connected to the administration.
+        invoiceRows:
+          type: array
+          items:
+            type: object
+            properties:
+              productCode:
+                type: string
+                description: The used product code, only present if it is based on a product.
+              description:
+                type: string
+                description: Text used in the invoice document
+
+              quantity:
+                type: number
+                description: The amount of items
+              accountNr:
+                type: string
+                description: The financial account in the general ledger
+              amountExclVat:
+                type: number
+                description: amount excluding VAT
+              vatAmount:
+                type: number
+                description: The amount of vat
+              vatCode:
+                type: string
+                description: The used VAT code (see GET vatcodes)
+
+
+    InvoicePostProductRow:
+      type: object
+      description: An invoice row that can be added, using an invoice product.
+      properties:
+        productCode:
+          type: string
+          description: The invoice product code as defined in the administration (see GUI, Configuration > Invoice settings)
+          required: true
+        quantity:
+          type: number
+          description: the amount of this product. (floats an negatives allowed)
+          required: true
+        description:
+          type: string
+          description: (optional) override the text in the invoice document row.
+        amountExclVat:
+          type: number
+          description: (optional) override the amount per product.
+        vatCode:
+          type: string
+          maxlength: 2
+          description: The VAT code applicable on this row. (See GET vat codes)
+
+    InvoicePostFreeRow:
+      type: object
+      description: An invoice row that can be added, without product.
+      properties:
+        accountNr:
+          type: string
+          description: The financial account on which this row needs to be recorded (see GET financial/accounts)
+          required: true
+        quantity:
+          type: number
+          description: the amount of this product. (floats an negatives allowed)
+          required: true
+        description:
+          type: string
+          description: The text in the invoice document row.
+          required: true
+        amountExclVat:
+          type: number
+          description: the amount per product excl vat.
+          required: true
+        vatCode:
+          type: string
+          maxlength: 2
+          description: The VAT code applicable on this row. (See GET vat codes)
+        vatAmount:
+          type: number
+          description: (optional) the calculated VAT amount. Use this if you want to guarantee a certain inc. VAT amount.

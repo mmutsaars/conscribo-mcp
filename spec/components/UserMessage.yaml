@@ -1,0 +1,64 @@
+components:
+  schemas:
+    MessageResponse:
+      type: object
+      properties:
+        responseMessages:
+          $ref: '#/components/schemas/ResponseMessages'
+        status:
+          $ref: '#/components/schemas/statusCode'
+      example:
+        responseMessages:
+          error:
+            -
+              message: This is an example error
+              code: API/EXAMPLE_ERROR_CODE
+              hint: Please correct anything
+            -
+              message: Another error
+              code: API/ANOTHER_CODE
+              hint: Do something about it.
+          info:
+            -
+              message: The example has been saved
+              code: API/PERSISTENCE_OK
+        status: 400
+    ResponseMessages:
+
+      type: object
+      properties:
+        error:
+          type: array
+          description: You can expect with a status 200, to find no error elements.
+          items:
+            $ref: '#/components/schemas/UserMessage'
+        warning:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserMessage'
+        info:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserMessage'
+    UserMessage:
+      type: object
+      properties:
+        message:
+          description: A plaintext, user friendly message
+          type: string
+        code:
+          description: A language /argument independent code for this message
+          type: string
+        hint:
+          description: An optional plaintext hint.
+          type: string
+      required:
+        - message
+    statusCode:
+      type: integer
+      description : |-
+        (HTTP) Code that represents if the call succeeded. 
+        | code | message|
+        | ---- | ------ |
+        | 200 | succes |
+        | 4xx | default failure. If 4xx is present, an error message in 'userMessages' is always present.

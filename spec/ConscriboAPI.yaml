@@ -1,0 +1,262 @@
+openapi: 3.1.0
+info:
+  title: Conscribo REST API
+  description: |-
+    ![Conscribo](https://secure.conscribo.nl/img/logo.png)
+
+    This is the default API for external parties that would like to communicate with accounts in Conscribo online administratie.
+    More information is available in the [Conscribo API Documentation](https://www.conscribo.nl/API)
+
+    To get started with this API documentation:
+    
+    - Create a demo account via the www.conscribo.nl website. 
+    - Activate the demo account, and create a user for the API (See https://www.conscribo.nl/toegang-voor-meerdere-gebruikers/)
+    - On this site, go to the API Servers section, and enter the name of your account in the server variables
+    - On this site, go to the Operations/ authentication, "Start a session" section
+    - In the request part of the "Start a session" go to "BODY" and modify the body to your username and passphrase.
+    - Execute the POST sessions request
+    - Now copy the sessionId, and got to the general 'Authentication' section.
+    - Paste the sessionId in the API-token input field, and click 'set'. (for some reason, you might have to do this twice.) 
+    
+    You are now authenticated and can try other requests in the documentation. Use the developer tools in your browser to see how requests are executed.
+    
+    This API and documentation folows the OpenAPI 3.0 standard. This documentation can be found here:
+    
+    https://www.conscribo.nl/APIDocs/OpenApi/ConscriboAPI.yaml
+
+    FOR POSTMAN: Postman works very poorly with multifile OpenAPI definitions, so we added a bundled version:
+
+    https://www.conscribo.nl/APIDocs/OpenApi/ConscriboAPIBundle.yaml
+
+
+  version: "1.20260414"
+  x-logo:
+    url: https://secure.conscribo.nl/img/logo.png
+
+  contact:
+    name: Conscribo online administratie
+    email: support@conscribo.nl
+    url: http://www.conscribo.nl
+servers:
+  - url: https://api.secure.conscribo.nl/{accountName}/
+    description: Live API Endpoint
+    variables:
+      accountName:
+        default: noDefault
+        description: accountName of the administration.
+  - url: https://fpcdn.secure.conscribo.nl/{accountName}/
+    description: Live API File provider endpoint. Used in file requests.
+    variables:
+      accountName:
+        default: noDefault
+        description: accountName of the administration.
+tags:
+  - $ref: './components/Sessions.yaml#/chapter/Authentication'
+  - $ref: './components/Transaction.yaml#/chapter/FinancialTransactions'
+  - $ref: './components/Relation.yaml#/chapter/Relations'
+  - $ref: './components/Events.yaml#/chapter/Events'
+
+paths:
+  /sessions/:
+    parameters:
+      - $ref: '#/components/parameters/apiVersion'
+    post:
+      $ref: './components/Sessions.yaml#/requests/SessionsPost'
+    get:
+      $ref: './components/Sessions.yaml#/requests/SessionsGet'
+  /financial/accounts/:
+    parameters:
+      - $ref: '#/components/parameters/apiVersion'
+    get:
+      $ref: './components/Accounts.yaml#/requests/GetAccountsRequest'
+  /financial/transactions/:
+    parameters:
+      - $ref: '#/components/parameters/apiVersion'
+    post:
+      $ref: './components/Transaction.yaml#/requests/PostFinancialTransactionRequest'
+    get:
+      $ref: './components/Transaction.yaml#/requests/GetFinancialTransactionRequest'
+  /financial/transactions/{id}:
+    parameters:
+      - $ref: '#/components/parameters/apiVersion'
+    patch:
+      $ref: './components/Transaction.yaml#/requests/PatchFinancialTransactionRequest'
+  /financial/transactions/filters/:
+    parameters:
+      - $ref: '#/components/parameters/apiVersion'
+    post:
+      $ref: './components/Transaction.yaml#/requests/PostFinancialTransactionFiltersRequest'
+  /financial/invoices/:
+    parameters:
+      - $ref: '#/components/parameters/apiVersion'
+    post:
+      $ref: './components/Invoice.yaml#/requests/PostInvoiceRequest'
+  /financial/invoices/filters/:
+    parameters:
+      - $ref: '#/components/parameters/apiVersion'
+    post:
+      $ref: './components/Invoice.yaml#/requests/PostInvoiceFiltersRequest'
+  /financial/vatcodes/:
+    parameters:
+      - $ref: '#/components/parameters/apiVersion'
+    get:
+      $ref: './components/VatCodes.yaml#/requests/GetVatCodesRequest'
+  /financial/declarationmessage/:
+    parameters:
+      - $ref: '#/components/parameters/apiVersion'
+    post:
+      $ref: './components/DeclarationMessage.yaml#/requests/DeclarationMessagePost'
+  /relations/:
+    parameters:
+      - $ref: '#/components/parameters/apiVersion'
+    post:
+      $ref: './components/Relation.yaml#/requests/PostRelationRequest'
+  /relations/{relationNr}:
+    parameters:
+      - $ref: '#/components/parameters/apiVersion'
+    patch:
+      $ref: './components/Relation.yaml#/requests/PatchRelationRequest'
+    delete:
+      $ref: './components/Relation.yaml#/requests/DeleteRelationRequest'
+  /relations/archive/:
+    parameters:
+      - $ref: '#/components/parameters/apiVersion'
+    post:
+      $ref: './components/EntityGroup.yaml#/requests/PostArchiveRelationsRequest'
+  /relations/entityTypes/:
+    parameters:
+      - $ref: '#/components/parameters/apiVersion'
+    get:
+      $ref: './components/EntityType.yaml#/requests/GetEntityTypesRequest'
+  /relations/fieldDefinitions/{entityType}:
+    parameters:
+      - $ref: '#/components/parameters/apiVersion'
+    get:
+      $ref: './components/RelationFieldDefinition.yaml#/requests/GetFieldDefinitionsRequest'
+  /relations/filters/:
+    parameters:
+      - $ref: '#/components/parameters/apiVersion'
+    post:
+      $ref: './components/RelationFilters.yaml#/requests/PostRelationsFiltersRequest'
+  /relations/entities/filters/:
+    parameters:
+      - $ref: '#/components/parameters/apiVersion'
+    post:
+      $ref: './components/RelationFilters.yaml#/requests/PostEntitiesFiltersRequest'
+  /relations/entities/changedIds/:
+    parameters:
+      - $ref: '#/components/parameters/apiVersion'
+    get:
+      $ref: './components/RelationFilters.yaml#/requests/ChangedIdsRequest'
+  /relations/groups/{groupId}/:
+    parameters:
+      - $ref: '#/components/parameters/apiVersion'
+    get:
+      $ref: './components/EntityGroup.yaml#/requests/GetEntityGroupsRequest'
+  /relations/groups/{groupId}/members/:
+    parameters:
+      - $ref: '#/components/parameters/apiVersion'
+    post:
+      $ref: './components/EntityGroup.yaml#/requests/PostEntityGroupMembersRequest'
+    delete:
+      $ref: './components/EntityGroup.yaml#/requests/DeleteEntityGroupMembersRequest'
+  /events/:
+    parameters:
+      - $ref: '#/components/parameters/apiVersion'
+    get:
+      $ref: './components/Events.yaml#/requests/GetEventsRequest'
+  /events/{shortCode}/reservations/:
+    parameters:
+      - $ref: '#/components/parameters/apiVersion'
+    get:
+      $ref: './components/Events.yaml#/requests/ListEventReservationsRequest'
+  /multirequest/:
+    parameters:
+      - $ref: '#/components/parameters/apiVersion'
+    post:
+      $ref: './components/MultiRequest.yaml#/requests/MultiRequest'
+  /download/{fileId}/:
+    get:
+      $ref: './components/Files.yaml#/requests/DownloadRequest'
+components:
+  parameters:
+    apiVersion:
+      in: header
+      name: X-Conscribo-API-Version
+      required: true
+      schema:
+        type: string
+        enum:
+          - "1.20260414"
+        default: "1.20260414"
+      description: Version of the API in use. Earlier versions do not support this specification.
+  securitySchemes:
+    sessionHeaderAuth:
+      description: Retrieve a sessionId with post sessions request, and supply it with authorized requests
+      type: apiKey
+      in: header
+      name: X-Conscribo-SessionId
+webhooks:
+  entityChanged:
+    post:
+      tags:
+        - Web hooks
+      summary: Entity Event Webhook
+      description: |
+        A webhook alerts an external system of events within Conscribo. Currently, only 'Relation events' are supported.
+        
+        The webhook can be configured in the Conscribo system. First log in as an admin user and go to 'Instellingen' ,'Algemene instellingen', 'Administratie'. ('Settings', 'General settings', 'Administration' in the english version)
+        
+        Then, under 'Externe verbindingen'  ('External connection') enable  'Een extern systeem op de hoogte stellen van wijzigingen m.b.v. een Webhook' ('Notify an external system of changes using a webhook') and click 'Opslaan'.
+        
+        Now a tab 'Webhook' appears at the top of the page. Enable the webhook and provide a URL to call.
+        
+        When set, a POST request will be performed on the configured URL whenever an entity is created, updated, or removed.
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                addedEntityCodes:
+                  type: array
+                  items:
+                    type: string
+                  description: Entity codes of newly created entities.
+                  example:
+                    - '1234'
+                    - 'ds32'
+                updatedEntityCodes:
+                  type: array
+                  items:
+                    type: string
+                  description: Entity codes of updated entities.
+                  example:
+                    - 'a4567'
+                removedEntityCodes:
+                  type: array
+                  items:
+                    type: string
+                  description: Entity codes of removed entities.
+                  example:
+                    - '2345'
+                archivedEntityCodes:
+                  type: array
+                  items:
+                    type: string
+                  description: Entity codes of archived entities.
+                  example:
+                    - '1234'
+                unarchivedEntityCodes:
+                  type: array
+                  items:
+                    type: string
+                  description: Entity codes of unarchived entities.
+                  example:
+                    - '1234'
+                    - 'a23'
+                    - '12'
+      responses:
+        '200':
+          description: Conscribo will not wait for output or the closing of the connection, but will close the connection after maximum of 2000 milliseconds.
+  

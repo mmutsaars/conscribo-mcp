@@ -1,0 +1,358 @@
+chapter:
+  Events:
+    name: Events
+    description: |-
+      ## Events
+      Events allow you to manage and query events in Conscribo.
+
+requests:
+  GetEventsRequest:
+    security:
+      - sessionHeaderAuth: [ ]
+    operationId: events_get
+    tags:
+      - Events
+    summary: List events
+    description: |-
+      Retrieve a list of  events. Optionally filter by start date, end date and reservation open status.
+    parameters:
+      - in: query
+        name: startDate
+        description: Filter events starting from this date (yyyy-mm-dd format).
+        schema:
+          type: string
+          pattern: '^\d{4}-\d{2}-\d{2}$'
+          example: '2024-01-01'
+        required: false
+      - in: query
+        name: endDate
+        description: Filter events ending before this date (yyyy-mm-dd format).
+        schema:
+          type: string
+          pattern: '^\d{4}-\d{2}-\d{2}$'
+          example: '2024-12-31'
+        required: false
+      - in: query
+        name: reservationOpen
+        description: |-
+          Filter on reservation open status.
+
+          | Value | Description |
+          | ----- | ----------- |
+          | 0 | Only events where reservation is closed |
+          | 1 | Only events where reservation is open |
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 1
+        required: false
+    responses:
+      '200':
+        $ref: '#/responses/eventListOk'
+      '400':
+        $ref: '#/responses/eventListFailed'
+  ListEventReservationsRequest:
+    security:
+      - sessionHeaderAuth: [ ]
+    operationId: events_reservations_get
+    tags:
+      - Events
+    summary: List event reservations
+    description: |-
+      Retrieve a list of reservations for a specific event. Optionally filter by reservation status.
+    parameters:
+      - in: path
+        name: shortCode
+        description: Unique short code or ID of the event.
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: reservationStatus
+        description: |-
+          Filter on reservation status.
+          
+          | Value | Description |
+          | ----- | ----------- |
+          | reserved | Reservering |
+          | unconfirmed | Wacht op bevestiging |
+          | paymentPending | Wacht op betaling |
+          | definitive | Final (default) |
+          | backupReserved | Reservering Reserve |
+          | backup | Reserve |
+          | cancelled | Cancelled |
+        schema:
+          type: string
+          enum:
+            - reserved
+            - unconfirmed
+            - paymentPending
+            - definitive
+            - backupReserved
+            - backup
+            - cancelled
+        required: false
+    responses:
+      '200':
+        description: A list of event reservations
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                participants:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/ActivityParticipant'
+                status:
+                  $ref: 'UserMessage.yaml#/components/schemas/statusCode'
+                responseMessages:
+                  $ref: 'UserMessage.yaml#/components/schemas/ResponseMessages'
+      '404':
+        description: Event not found
+        content:
+          application/json:
+            schema:
+              $ref: 'UserMessage.yaml#/components/schemas/MessageResponse'
+
+responses:
+  eventListOk:
+    description: A list of events
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            activities:
+              type: array
+              items:
+                $ref: '#/components/schemas/Activity'
+            status:
+              $ref: 'UserMessage.yaml#/components/schemas/statusCode'
+            responseMessages:
+              $ref: 'UserMessage.yaml#/components/schemas/ResponseMessages'
+  eventListFailed:
+    description: |-
+      ### Event List Error:
+      Common errors specific for this request:
+
+        | Code                            | Description                    |
+        | ------------------------------- | ------------------------------ |
+        | API/NOT_AUTHENTICATED | Not authenticated  |
+        | API/LISTEVENTS/INVALID_START_DATE | Invalid start date filter |
+        | API/LISTEVENTS/INVALID_END_DATE | Invalid end date filter |
+    content:
+      application/json:
+        schema:
+          $ref: 'UserMessage.yaml#/components/schemas/MessageResponse'
+
+components:
+  schemas:
+    Activity:
+      type: object
+      description: An event (activity) in Conscribo.
+      properties:
+        shortcode:
+          type: string
+          description: Unique short code identifying the event.
+        baseConfiguration:
+          type: object
+          description: Base configuration of the event.
+          properties:
+            name:
+              type: string
+              description: Name of the event.
+            description:
+              type: string
+              description: Description of the event.
+            startDateTime:
+              type: integer
+              description: Start date/time as unix timestamp.
+            stopDateTime:
+              type: integer
+              description: Stop date/time as unix timestamp.
+            useSegments:
+              type: boolean
+              description: Whether the event uses multiple segments.
+        location:
+          type: string
+          description: Location of the event.
+        informationLink:
+          type: string
+          description: URL with more information about the event.
+        startDateTime:
+          type: integer
+          description: Start date/time as unix timestamp.
+        participantFields:
+          type: array
+          description: List of participant fields defined for this event.
+          items:
+            $ref: '#/components/schemas/ParticipantField'
+        segments:
+          type: object
+          description: A map of segments for this event, where the keys are segment IDs and values are segment details.
+          additionalProperties:
+            $ref: '#/components/schemas/ActivitySegment'
+      example:
+        shortcode: a1b2c3d4e5
+        baseConfiguration:
+          name: Annual Meeting
+          description: The yearly general meeting
+          startDateTime: 1719748800
+          stopDateTime: 1719763200
+          useSegments: true
+        location: Main Hall
+        informationLink: https://example.com/meeting
+        startDateTime: 1719748800
+        participantFields:
+          - name: dietary_requirements
+            label: Dietary requirements
+            fieldType: text
+            position: 1
+        segments:
+          "1":
+            id: 1
+            name: Morning Session
+            description: Morning session of the meeting
+            startDateTime: 1719748800
+            stopDateTime: 1719756000
+            position: 1
+            canReserve: true
+            canReserveBackup: false
+            currentNrReservations: 10
+
+    ActivitySegment:
+      type: object
+      description: A segment of an event.
+      properties:
+        id:
+          type: integer
+          description: ID of the segment.
+        name:
+          type: string
+          description: Name of the segment.
+        description:
+          type: string
+          description: Description of the segment.
+        startDateTime:
+          type: integer
+          description: Start date/time as unix timestamp.
+        stopDateTime:
+          type: integer
+          description: Stop date/time as unix timestamp.
+        position:
+          type: integer
+          description: Position of the segment.
+        canReserve:
+          type: boolean
+          description: Whether reservations can be made for this segment.
+        canReserveBackup:
+          type: boolean
+          description: Whether backup reservations can be made for this segment.
+        currentNrReservations:
+          type: integer
+          description: Current number of reservations for this segment.
+
+    ParticipantField:
+      type: object
+      description: A field definition for event participants.
+      properties:
+        name:
+          type: string
+          description: Internal name of the field.
+        label:
+          type: string
+          description: Display label of the field.
+        fieldType:
+          type: string
+          description: The data type of the field.
+          enum:
+            - text
+            - textarea
+            - checkbox
+            - boolean
+            - enum
+            - multicheckbox
+            - number
+            - amount
+            - mailadres
+            - date
+            - datetime
+            - time
+        position:
+          type: integer
+          description: Display position of the field.
+
+    ActivityParticipant:
+      type: object
+      description: A participant of an event.
+      properties:
+        id:
+          type: integer
+          description: ID of the participant.
+        contactName:
+          type: string
+          description: Name of the participant.
+        contactEmail:
+          type: string
+          description: Email of the participant.
+        registrationCode:
+          type: string
+          description: Unique registration code for the reservation.
+        entryTime:
+          type: integer
+          description: Unix timestamp of the time the participant entered.
+        segmentIds:
+          type: array
+          items:
+            type: integer
+          description: List of segment IDs the participant is reserved for.
+        segmentInfo:
+          type: array
+          items:
+            $ref: '#/components/schemas/SegmentReservationInfo'
+          description: Detailed information about the segments the participant is reserved for.
+        participantFields:
+          type: object
+          description: A map of custom fields for this participant, where the keys are field names and values are formatted values.
+          additionalProperties:
+            type: string
+      example:
+        id: 123
+        contactName: John Doe
+        contactEmail: john@example.com
+        registrationCode: AB1234CD
+        entryTime: 1719748800
+        segmentIds: [ 1, 2 ]
+        segmentInfo:
+          - segmentId: 1
+            reservationDateTime: "2024-01-01 10:00:00"
+            reservationStatus: definitive
+          - segmentId: 2
+            reservationDateTime: "2024-01-01 10:05:00"
+            reservationStatus: definitive
+        participantFields:
+          dietary_requirements: Vegetarian
+          member_id: "9999"
+
+    SegmentReservationInfo:
+      type: object
+      description: Information about a participant's reservation for a segment.
+      properties:
+        segmentId:
+          type: integer
+          description: ID of the segment.
+        reservationDateTime:
+          type: string
+          description: Date and time of the reservation.
+        reservationStatus:
+          type: string
+          description: Status of the reservation.
+          enum:
+            - reserved
+            - unconfirmed
+            - paymentPending
+            - definitive
+            - backupReserved
+            - backup
+            - cancelled

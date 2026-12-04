@@ -1,0 +1,128 @@
+
+chapter:
+  Authentication:
+    name: Authentication
+    description: |-
+      ## Accounts / administrations
+      Each Conscribo account/administration has its own account name.
+      It can be found by looking at the URL in the GUI. For example in the URL:
+  
+          https://secure.conscribo.nl/testaccount/...
+  
+      The accountname is "testaccount". The accountname needs to be supplied in the server url.
+  
+      ## Authentication and Authorization
+      The connector uses the same authentication and authorizationlayer as the GUI that Conscribo itself uses. Authentication to the API is managed in the GUI in the menu *"Gebruikers en beveiliging"* by creating a new user with username and password, and applying the nessecary authorizations.
+  
+      ## Sessions
+      Authenticate with the API using this user, starts a session and returns a sessionId that is usable for the specific sourceIp address that started the session. Sessions expire by default after 30 minutes of inactivity. This can be ajusted in the usersettings in the GUI.
+
+requests:
+  SessionsPost:
+    operationId: session_post
+    tags:
+      - Authentication
+    summary: Start a session.
+    description: Authenticate with username and password. Returns a sessionId that needs to be supplied in X-Conscribo-SessionId in each next request.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              userName:
+                type: string
+                description: Username as specified in the account (in menu "gebruikers en beveiliging")
+              passPhrase:
+                type: string
+                description: password for the user
+              twoFaCode:
+                type: integer
+                description: Optional second factor auth code if this is enabled with the user.
+            required:
+              - userName
+              - passPhrase
+            example:
+              userName: connectorUser
+              passPhrase: ExamplePassword
+    responses:
+      '200':
+        description: Session started
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sessionId:
+                  type: string
+                  description: id of the session. Needs to be supplied in X-Conscribo-SessionId in each next request.
+                userDisplayName:
+                  type: string
+                  description: The full name of the authenticated user.
+                  required: true
+                status:
+                  $ref: 'UserMessage.yaml#/components/schemas/statusCode'
+                responseMessages:
+                  $ref: 'UserMessage.yaml#/components/schemas/ResponseMessages'
+              example:
+                sessionId: lorumipsumdolarsolomit
+                status: 200
+      '400':
+        description: |-
+  
+          ## Authentication Error. 
+          There are various errorcodes available. These will occur in the errors/code property of the response Most common are:
+           | Code                            | Description                    |
+           | ------------------------------- | ------------------------------ |
+           | AUTH/INVALID_USER_PASS          | Username or password invalid   |
+           | AUTH/LOCKOUT_FROM_ACCOUNT       | User in account is performing an operation that requires other users to be locked out (e.g. importing a backup)   |
+           | AUTH/LOCKOUT_FROM_SYSTEM        | User is locked out by Conscribo (e.g. an expired account or payment issues. |
+           | AUTH/LOCKOUT_TOO_MANY_ATTEMPTS  | Rate limiter on authentication attempts. Try again later |
+           | AUTH/LOCKOUT_BUSY               | Conscribo is performing a system operation and cannot allow users to perform actions now. try again after 60 seconds. |
+           | AUTH/TWOFA_FAILED               | two factor code required and incorrect |
+           | AUTH/NO_TWO_FA_SUPPLIED         | two factor code required and not supplied |
+           | AUTH/TWOFA_REQUIRED             | two factor required for all users, and not activated on this user |
+        content:
+          application/json:
+            schema:
+              $ref: './UserMessage.yaml#/components/schemas/MessageResponse'
+  SessionsGet:
+    operationId: sessions_get
+    tags:
+      - Authentication
+    summary: Get session information.
+    description: Gets information about an authenticated session. 
+      Notice that this call does NOT accept a sessionId argument. The sessionId should be provided in the regular 'X-Conscribo-SessionId' header.
+    responses:
+      '200':
+        description: Session information
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                userDisplayName:
+                  type: string
+                  description: The full name of the authenticated user.
+                  required: true
+                secsToLogout:
+                  type: int
+                  description: The nr of seconds until the session expires. This will always return the same (maximum session duration) nr since making this api call refreshes the session.
+                  required: true
+              example:
+                userDisplayName: The connector user
+                secsToLogout: 1800
+                status: 200
+      '400':
+        description: |-
+          ## Session info Error. 
+
+           | Code                            | Description                    |
+           | ------------------------------- | ------------------------------ |
+           | API/NOT_AUTHENTICATED | Not authenticated  |
+        content:
+          application/json:
+            schema:
+              $ref: './UserMessage.yaml#/components/schemas/MessageResponse'
+

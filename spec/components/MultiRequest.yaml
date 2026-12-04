@@ -1,0 +1,121 @@
+requests:
+  MultiRequest:
+    operationId: multi_request
+    tags:
+      - Multiple requests per call
+    summary:  Execute multiple requests
+    description: Execute multiple requests in 1 API call, to optimize processes and limit execution time and traffic.
+
+
+       **Multirequest is NOT supported on the FPCDN endpoint.**
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              requests:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    Request.sequence:
+                      type: string
+                      description: An unique identifier used by Conscribo in the response to identify this request.
+                      required: true
+                    Request.httpMethod:
+                      type: string
+                      description: The HTTP method for this request.
+                      enum: [GET, POST, PATCH, PUT, DELETE]
+                      required: true
+                    Request.url:
+                      type: string
+                      description: The URL portion for this request
+                      required: true
+                    Request.queryParams:
+                      type: string
+                      description: An urlencoded string with the query arguments belonging to this request.
+                  additionalProperties:
+                    description: Any request body elements that normally would exist in the requestBody
+                    type: object
+                    additionalProperties: true
+            example:
+              requests:
+                -
+                  Request.sequence: req_1
+                  Request.httpMethod: POST
+                  Request.url: /sessions/
+                  userName: connectorUser
+                  passPhrase: ExamplePassword
+                -
+                  Request.sequence: req_2
+                  Request.httpMethod: GET
+                  Request.url: /financial/transactions/
+                  Request.queryParams: ids=1,2,3
+    responses:
+        '200':
+          $ref: '#/responses/MultiResponse'
+        '400':
+          $ref: '#/responses/GenericError'
+
+responses:
+  MultiResponse:
+    description: Per request a response
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            responses:
+              type: object
+              description: Associative array of responses.
+              additionalProperties:
+                type: object
+                description: A response for a single request. The key is the provided request sequence
+                properties:
+                  Request.sequence:
+                    type: string
+                    description: The unique identifier provided in the request.
+                  Request.HTTPStatusCode:
+                    type: integer
+                    description: The HTTP statuscode for this response.
+                additionalProperties: true
+  GenericError:
+    description: If a generic error occurs (e.g. a parse error), a generic error response is returned
+    content:
+      application/json:
+        schema:
+          $ref: 'UserMessage.yaml#/components/schemas/MessageResponse'
+components:
+  schemas:
+    VatCode:
+      type: object
+      description: A VAT code is a code used in transactions to indicate what type of VAT needs to be used.
+      properties:
+        code:
+          type: string
+          description: Nr and identifier of the VAT code
+          required: true
+        name:
+          type: string
+          description: User readable name for the vat code
+          required: true
+        percentage:
+          type: number
+          description: the percentage 0 - 100 percent
+          required: true
+        isReverseChargeGroup:
+          type: boolean
+          required: true
+        sectionToPay:
+          type: string
+          description: Section in the vat report to report income transaction rows with this code
+          required: true
+        sectionToReceive:
+          type: string
+          description: Section in the vat report to report outgoing transaction rows with this code
+          required: true
+        sectionToPayReverseCharge:
+          type: string
+          description: Section in the vat report to report reverse charges (BTW Verlegd) on transactions
