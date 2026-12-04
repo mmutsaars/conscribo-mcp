@@ -234,3 +234,41 @@ describe('regression: gaps found in review', () => {
     expect(isPersonalKey(key, 'x')).toBe(false);
   });
 });
+
+describe('PERSONAL_VALUE_SHAPES (bank-account and file objects under any key)', () => {
+  it('removes a bank-account object under a custom key, including the holder name', () => {
+    const { data, removed } = sanitize({
+      code: 7,
+      rekening_penningmeester: {
+        iban: 'XX00TEST0000000000',
+        bic: 'TESTXX00',
+        name: 'Jan Testpersoon',
+      },
+      betaalgegevens: { iban: 'XX00TEST0000000000' },
+    });
+    expect(data).toEqual({ code: 7 });
+    expect(removed).toEqual(['betaalgegevens', 'rekening_penningmeester']);
+  });
+
+  it('removes a file object under a custom key', () => {
+    const { data } = sanitize({
+      code: 7,
+      pasfoto: { fileId: 12, fileName: 'jan.jpg' },
+      scan: { fileId: 3 },
+    });
+    expect(data).toEqual({ code: 7 });
+  });
+
+  it('keeps objects that merely contain a name or an extra key', () => {
+    const group = { id: 1, name: 'Bestuur' };
+    const ledger = { accountNr: '1000', name: 'Kas' };
+    const relation = { code: 7, iban: 'XX00TEST0000000000', lidnummer: 12 };
+    expect(sanitize({ group, ledger }).data).toEqual({ group, ledger });
+    // The relation stays; only its iban key goes (pattern).
+    expect(sanitize({ relation }).data).toEqual({ relation: { code: 7, lidnummer: 12 } });
+    expect(sanitize({ leeg: {}, alleenNaam: { name: 'x' } }).data).toEqual({
+      leeg: {},
+      alleenNaam: { name: 'x' },
+    });
+  });
+});

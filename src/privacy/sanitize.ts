@@ -2,6 +2,7 @@ import {
   normalizeKey,
   PERSONAL_FIELDS,
   PERSONAL_KEY_PATTERNS,
+  PERSONAL_VALUE_SHAPES,
   type PersonalField,
 } from './fields.js';
 
@@ -26,7 +27,20 @@ export function isPersonalKey(key: string, value: unknown): boolean {
   if (exact !== undefined) {
     return exact.when === undefined || exact.when(value);
   }
-  return PERSONAL_KEY_PATTERNS.some(({ pattern }) => pattern.test(normalized));
+  return (
+    PERSONAL_KEY_PATTERNS.some(({ pattern }) => pattern.test(normalized)) || hasPersonalShape(value)
+  );
+}
+
+/** True for a bank-account or file object (see PERSONAL_VALUE_SHAPES). */
+export function hasPersonalShape(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const keys = Object.keys(value).map(normalizeKey);
+  if (keys.length === 0) return false;
+  return PERSONAL_VALUE_SHAPES.some(
+    (shape) =>
+      keys.every((k) => shape.allowed.includes(k)) && keys.some((k) => shape.marker.includes(k)),
+  );
 }
 
 export class SanitizeDepthError extends Error {

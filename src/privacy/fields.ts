@@ -5,13 +5,14 @@
  * Matching is done on a *normalized* key: lower-cased with `_`, `-` and trailing digits removed, so
  * `postal_code_pri`, `postalCodePri` and `Postal-Code-Pri` all normalize to `postalcodepri`.
  *
- * Two mechanisms:
+ * Three mechanisms:
  *  1. PERSONAL_FIELDS: exact (normalized) key names, each with the schema it comes from.
  *  2. PERSONAL_KEY_PATTERNS: patterns for account-defined relation fields. Relation/Entity
  *     objects have NO fixed properties in the spec (only additionalProperties), so the field
  *     names differ per Conscribo administration. A name list can never be complete there;
  *     the real protection for relations is that the relation tools are not registered unless
  *     CONSCRIBO_ENABLE_PERSONAL_DATA=true.
+ *  3. PERSONAL_VALUE_SHAPES: bank-account and file objects, under whatever key they appear.
  *
  * Deliberately KEPT visible (identifiers and business text): relationNr, code, entityId,
  * transactionId/Nr, invoiceId/Nr, accountNr, accountName, amounts, vat fields, reference,
@@ -123,6 +124,34 @@ export const PERSONAL_KEY_PATTERNS: readonly PersonalKeyPattern[] = [
     reason: 'bank account',
   },
   { pattern: /^(bsn|burgerservicenummer|passport|paspoort|idnumber)$/, reason: 'national id' },
+];
+
+export interface PersonalValueShape {
+  /** Normalized keys the object may contain; any other key means it is not this shape. */
+  readonly allowed: readonly string[];
+  /** At least one of these normalized keys must be present. */
+  readonly marker: readonly string[];
+  readonly reason: string;
+}
+
+/**
+ * Objects that are personal because of WHAT they are, whatever the key that holds them is called.
+ * Relation fields are named per administration (e.g. `rekening_penningmeester`), but bank-account
+ * and file fields have a fixed object shape in the spec. Only an object whose keys all belong to
+ * the shape matches, so a whole relation that merely has an `iban` field is not removed (its
+ * `iban` key is removed by the patterns instead).
+ */
+export const PERSONAL_VALUE_SHAPES: readonly PersonalValueShape[] = [
+  {
+    allowed: ['iban', 'bic', 'name'],
+    marker: ['iban'],
+    reason: 'bank account field (Relation.yaml FieldOfTypeBankAccount: iban, bic, holder name)',
+  },
+  {
+    allowed: ['fileid', 'filename', 'contents'],
+    marker: ['fileid', 'filename'],
+    reason: 'file field (Relation.yaml FieldOfTypeFile: uploaded document of a person)',
+  },
 ];
 
 /**
