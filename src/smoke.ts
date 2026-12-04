@@ -130,8 +130,9 @@ export const SMOKE_CHECKS: readonly SmokeCheck[] = [
       firstTransactionId = firstIdOf(d);
       let text = `transacties ${month.dateStart.slice(0, 7)}: ${String(d.returned)} van ${String(d.nrTransactions)}`;
 
-      // Wider window (from 1 January last year), so an empty month still tells us something.
-      const wide = { dateStart: `${String(Number(today.slice(0, 4)) - 1)}-01-01`, dateEnd: today };
+      // Wider window (from 1 January this year), so an empty month still tells us something.
+      // Not further back: an API user may only have rights from a certain year on.
+      const wide = { dateStart: `${today.slice(0, 4)}-01-01`, dateEnd: today };
       const w = await callTool(app, ALL_TOOLS, 'conscribo_filter_transactions', {
         ...wide,
         limit: 1,
