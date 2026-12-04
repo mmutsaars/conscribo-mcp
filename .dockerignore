@@ -1,0 +1,13 @@
+.git
+.github
+node_modules
+dist
+coverage
+docs
+examples
+.env
+.env.*
+password
+*.password
+secrets
+*.log

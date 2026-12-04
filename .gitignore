@@ -1,0 +1,19 @@
+# Dependencies & build output
+node_modules/
+dist/
+coverage/
+
+# Secrets & local config — never commit
+.env
+.env.*
+!examples/.env.example
+password
+*.password
+secrets/
+claude_desktop_config.json
+
+# Editors / OS
+.DS_Store
+.idea/
+.vscode/
+*.log
