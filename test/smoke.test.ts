@@ -100,6 +100,8 @@ describe('smoke', () => {
       'GET financial/accounts/',
       'GET financial/vatcodes/',
       'POST financial/transactions/filters/',
+      'POST financial/transactions/filters/',
+      'POST financial/transactions/filters/',
       'GET financial/transactions/',
       'POST financial/invoices/filters/',
       'GET events/',
@@ -112,6 +114,12 @@ describe('smoke', () => {
     expect(out).toContain('btw-codes: 2');
     expect(out).toContain('transacties');
     expect(out).toContain('1 van 1');
+    expect(out).toContain(
+      'vorm: {nrTransactions: number, transactions: array(1)[{transactionId: number, description: string}], status: number=200}',
+    );
+    expect(out).toContain(
+      'vorm events: {Request.sequence: string, Request.HTTPStatusCode: number=200',
+    );
     expect(out).toContain('get_transactions: 1');
     expect(out).toContain('facturen (open): 1');
     expect(out).toContain('events: 1');
@@ -121,6 +129,38 @@ describe('smoke', () => {
     expect(out).not.toContain('example.invalid');
     expect(out).not.toContain(PASSWORD);
     expect(out).not.toContain(SESSION_ID);
+  });
+
+  it('treats VAT/NO_VAT_ADMIN as n.v.t. and forbidden invoices as a warning, not a failure', async () => {
+    const srv = scriptedServer((req) => {
+      const path = req.path.split('?')[0] ?? req.path;
+      if (path === 'sessions/' && req.method === 'POST') return loginOk();
+      if (path === 'financial/vatcodes/') return apiError('VAT/NO_VAT_ADMIN');
+      if (path === 'financial/invoices/filters/') return apiError('AUTH/FORBIDDEN');
+      if (path === 'financial/transactions/filters/') {
+        return { status: 200, body: { nrTransactions: 0, transactions: [], status: 200 } };
+      }
+      if (path === 'multirequest/') {
+        return {
+          status: 200,
+          body: { responses: { accounts: { status: 200 }, events: { status: 200 } }, status: 200 },
+        };
+      }
+      return { status: 200, body: { status: 200 } };
+    });
+    const lines: string[] = [];
+    vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
+      lines.push(args.map(String).join(' '));
+    });
+    const app = createApp({ env: env(), fetchImpl: srv.fetchImpl, logger: silentLogger });
+    expect(await runSmoke(app)).toBe(0);
+    const out = lines.join('\n');
+    expect(out).toContain('N.V.T. conscribo_list_vat_codes');
+    expect(out).toContain('N.V.T. conscribo_get_transactions');
+    expect(out).toContain('LET OP conscribo_filter_invoices: AUTH/FORBIDDEN');
+    expect(out).toContain('multirequest: 2 antwoorden (HTTP 200, 200)');
+    expect(out).toContain('Smoke-test geslaagd (8 checks, 1 let op, 2 n.v.t.).');
+    expect(srv.requests.some((r) => r.path.startsWith('financial/transactions/?'))).toBe(false);
   });
 
   it('fails a check with the error text when a tool returns isError', async () => {
