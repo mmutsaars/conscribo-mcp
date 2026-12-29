@@ -144,9 +144,13 @@ Activeer de pre-commit hook (gitleaks, via Docker) één keer:
 git config core.hooksPath .githooks
 ```
 
-Commits volgen [Conventional Commits](https://www.conventionalcommits.org/) en blijven klein: één feature of fix per commit. Werkafspraken voor Claude Code staan in `CLAUDE.md`, het ontwerp in `docs/PLAN.md`.
+Commits volgen [Conventional Commits](https://www.conventionalcommits.org/) en blijven klein: één feature of fix per commit. Werkafspraken voor Claude Code staan in `CLAUDE.md`.
 
 ## Fase 2 en 3
 
 - **Fase 2 (NAS):** dezelfde image op de NAS, met het wachtwoord als Docker secret en Streamable HTTP alleen bereikbaar via thuisnetwerk of VPN. Hoe Claude Desktop zo'n server bereikt, is nog niet uitgezocht.
 - **Fase 3 (HTTPS):** publiek bereikbaar voor claude.ai en de telefoon, met TLS en OAuth. Alleen als dat nodig is, met een eigen plan en dreigingsanalyse.
+
+## Licentie
+
+MIT, zie [`LICENSE`](LICENSE).

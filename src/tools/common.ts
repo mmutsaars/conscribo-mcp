@@ -1,6 +1,6 @@
 import * as z from 'zod';
 
-/** Maximum number of items a `fetchAll` call collects (PLAN: 1000 per call). */
+/** Maximum number of items a `fetchAll` call collects. */
 export const MAX_FETCH_ALL = 1000;
 /** Maximum page size Conscribo accepts for the filter endpoints (`limit` maximum: 100). */
 export const PAGE_SIZE = 100;

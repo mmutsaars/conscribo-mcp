@@ -1,6 +1,6 @@
 # CLAUDE.md — werkafspraken conscribo-mcp
 
-Opdracht en ontwerp: `docs/PLAN.md` (leidend). Dit bestand legt vast wat tijdens de bouw is besloten.
+Ontwerp en status: `README.md`. Dit bestand legt vast wat tijdens de bouw is besloten.
 
 **Status (2026-12-04):** fase 1 is afgerond (`v0.1.0`). Er is een pauze om fase 1 in de praktijk te
 gebruiken. Begin niet aan fase 2 (NAS, Streamable HTTP) zonder expliciet akkoord van Matthijs;
